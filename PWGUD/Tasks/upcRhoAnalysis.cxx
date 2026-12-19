@@ -260,8 +260,6 @@ struct UpcRhoAnalysis {
   Configurable<bool> requireTofHits{"requireTofHits", false, "require TOF hits for tracks?"};
   Configurable<int> tracksMinTofHitsCut{"tracksMinTofHitsCut", 1, "min TOF hits cut on tracks"};
 
-  Configurable<float> systemMassMinCut{"systemMassMinCut", 0.5, "min M cut for reco system"};
-  Configurable<float> systemMassMaxCut{"systemMassMaxCut", 1.0, "max M cut for reco system"};
   Configurable<float> systemPtCut{"systemPtCut", 0.1, "max pT cut for reco system"};
   Configurable<float> systemYCut{"systemYCut", 0.5, "rapiditiy cut for reco system"};
 
@@ -466,7 +464,6 @@ struct UpcRhoAnalysis {
     if (context.mOptions.get<bool>("processResolution")) {
       // collision matching
       rResolution.add("MC/resolution/collisions/hMatch", "; matched; counts", kTH1D, {{3, -0.5, 2.5}});
-      rResolution.add("MC/resolution/collisions/hNumPrimaries", "; number of primary tracks; counts", kTH1D, {{101, -0.5, 100.5}});
       rResolution.add("MC/resolution/collisions/hPosX", "; vertex #it{x}_{reco} - vertex #it{x}_{true} (cm); counts", kTH1D, {resolutionAxis});
       rResolution.add("MC/resolution/collisions/hPosY", "; vertex #it{y}_{reco} - vertex #it{y}_{true} (cm); counts", kTH1D, {resolutionAxis});
       rResolution.add("MC/resolution/collisions/hPosZ", "; vertex #it{z}_{reco} - vertex #it{z}_{true} (cm); counts", kTH1D, {resolutionAxis});
@@ -826,13 +823,10 @@ struct UpcRhoAnalysis {
 
   bool systemPassesCuts(const ROOT::Math::PxPyPzMVector& system) // system cuts
   {
-    if (system.M() < systemMassMinCut || system.M() > systemMassMaxCut) {
+    if (system.Pt() >= systemPtCut) {
       return false;
     }
-    if (system.Pt() > systemPtCut) {
-      return false;
-    }
-    if (std::abs(system.Rapidity()) > systemYCut) {
+    if (std::abs(system.Rapidity()) >= systemYCut) {
       return false;
     }
     return true;
