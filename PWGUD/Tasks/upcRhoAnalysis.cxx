@@ -257,6 +257,8 @@ struct UpcRhoAnalysis {
   Configurable<float> tracksMinPtCut{"tracksMinPtCut", 0.2, "min pT cut on tracks"};
   Configurable<float> tracksEtaCut{"tracksEtaCut", 0.8, "max |eta| cut on tracks"};
   Configurable<bool> applyPid{"applyPid", true, "apply PID before creating derived data?"};
+  Configurable<bool> requireTofHits{"requireTofHits", false, "require TOF hits for tracks?"};
+  Configurable<int> tracksMinTofHitsCut{"tracksMinTofHitsCut", 1, "min TOF hits cut on tracks"};
 
   Configurable<float> systemMassMinCut{"systemMassMinCut", 0.5, "min M cut for reco system"};
   Configurable<float> systemMassMaxCut{"systemMassMaxCut", 1.0, "max M cut for reco system"};
@@ -380,6 +382,7 @@ struct UpcRhoAnalysis {
       }
 
       rQC.add("QC/tracks/hTofHitCheck", "; leading track TOF hit; subleading track TOF hit; counts", kTH2D, {{2, -0.5, 1.5}, {2, -0.5, 1.5}});
+      rQC.add("QC/tracks/hTofHitCounter", "; number of tracks with TOF hit; counts", kTH1D, {{3, -0.5, 2.5}});
       // PID "radii" plots
       rQC.add("QC/tracks/hPiPIDRadius", "; #it{n#sigma}(#pi) radius; counts", kTH1D, {{100, 0.0, 10.0}});
       rQC.add("QC/tracks/hElPIDRadius", "; #it{n#sigma}(e) radius; counts", kTH1D, {{100, 0.0, 10.0}});
@@ -722,7 +725,7 @@ struct UpcRhoAnalysis {
   }
 
   template <typename T>
-  bool trackPassesCuts(const T& track, int runIndex) // track cuts (PID done separately)
+  bool trackPassesCuts(const T& track, int runIndex, int& tofHitCounter) // track cuts (PID done separately)
   {
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 0);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 0, runIndex);
@@ -774,6 +777,11 @@ struct UpcRhoAnalysis {
     }
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 8);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 8, runIndex);
+
+    // if track has a TOF hit, increment the counter
+    if (track.hasTOF()) {
+      tofHitCounter++;
+    }
 
     // if all selections passed
     return true;
@@ -953,11 +961,12 @@ struct UpcRhoAnalysis {
     }
 
     std::vector<decltype(tracks.begin())> cutTracks; // store selected tracks
-    cutTracks.reserve(tracks.size());                // this is overkill
+    cutTracks.reserve(tracks.size());
+    int tofHitCounter = 0; // counter for tracks with TOF hits
     for (const auto& track : tracks) {
       fillTrackQcHistos<0>(track); // fill QC histograms before cuts
 
-      if (!trackPassesCuts(track, runIndex)) { // apply track cuts
+      if (!trackPassesCuts(track, runIndex, tofHitCounter)) { // apply track cuts
         continue;
       }
       cutTracks.push_back(track);
@@ -970,6 +979,11 @@ struct UpcRhoAnalysis {
     for (int i = 0; i < nExpectedPions; i++) {
       rQC.fill(HIST("QC/tracks/hSelectionCounter"), 9);
       rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 9, runIndex);
+    }
+
+    rQC.fill(HIST("QC/tracks/hTofHitCounter"), tofHitCounter);
+    if (requireTofHits && tofHitCounter < tracksMinTofHitsCut) { // require at least one track with TOF hit
+      return;
     }
 
     // create a vector of 4-vectors for selected tracks
@@ -1377,16 +1391,20 @@ struct UpcRhoAnalysis {
     }
     std::vector<decltype(tracks.begin())> recoTracks; // store selected tracks
     std::vector<decltype(tracks.begin().udMcParticle())> trueTracks;
+    int tofHitCounter = 0;
     for (const auto& track : tracks) {
       fillTrackQcHistos<0>(track); // fill QC histograms before cuts
 
-      if (!trackPassesCuts(track, runIndex)) { // apply track cuts
+      if (!trackPassesCuts(track, runIndex, tofHitCounter)) { // apply track cuts
         continue;
       }
       recoTracks.push_back(track);
       if (track.has_udMcParticle()) {
         trueTracks.push_back(track.udMcParticle());
       }
+    }
+    if (requireTofHits && tofHitCounter < tracksMinTofHitsCut) { // require at least one track with TOF hit
+      return;
     }
     if (static_cast<int>(recoTracks.size()) != nExpectedPions || static_cast<int>(trueTracks.size()) != nExpectedPions) { // further consider only two pion systems
       return;
