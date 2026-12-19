@@ -681,7 +681,7 @@ struct UpcRhoAnalysis {
     rQC.fill(HIST("QC/collisions/hSelectionCounter"), 5);
     rQC.fill(HIST("QC/collisions/hSelectionCounterPerRun"), 5, runIndex);
 
-    if (std::abs(collision.posZ()) > collisionsPosZMaxCut) {
+    if (std::abs(collision.posZ()) >= collisionsPosZMaxCut) {
       return false;
     }
     rQC.fill(HIST("QC/collisions/hSelectionCounter"), 6);
@@ -704,7 +704,7 @@ struct UpcRhoAnalysis {
     }
 
     if (cutOccupancy) {
-      if (collision.occupancyInTime() > occupancyCut) {
+      if (collision.occupancyInTime() >= occupancyCut) {
         return false;
       }
       rQC.fill(HIST("QC/collisions/hSelectionCounter"), 9);
@@ -748,13 +748,13 @@ struct UpcRhoAnalysis {
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 3);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 3, runIndex);
 
-    if (track.itsChi2NCl() > tracksMaxItsChi2NClCut) {
+    if (track.itsChi2NCl() >= tracksMaxItsChi2NClCut) {
       return false;
     }
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 4);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 4, runIndex);
 
-    if (track.tpcChi2NCl() > tracksMaxTpcChi2NClCut || track.tpcChi2NCl() < tracksMinTpcChi2NClCut) {
+    if (track.tpcChi2NCl() >= tracksMaxTpcChi2NClCut) {
       return false;
     }
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 5);
