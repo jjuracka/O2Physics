@@ -463,13 +463,10 @@ struct UpcRhoAnalysis {
       rMC.addClone("MC/system/", "MC/system/selected/");
     }
 
-    if (context.mOptions.get<bool>("processCollisionRecoCheck")) {
-      rMC.add("MC/collisions/hNumOfCollisionRecos", "; number of collision reconstructions; counts", kTH1D, {{6, -0.5, 5.5}});
-    }
-
     if (context.mOptions.get<bool>("processResolution")) {
       // collision matching
-      rResolution.add("MC/resolution/collisions/hMatch", "; matched; counts", kTH1D, {{2, -0.5, 1.5}});
+      rResolution.add("MC/resolution/collisions/hMatch", "; matched; counts", kTH1D, {{3, -0.5, 2.5}});
+      rResolution.add("MC/resolution/collisions/hNumPrimaries", "; number of primary tracks; counts", kTH1D, {{101, -0.5, 100.5}});
       rResolution.add("MC/resolution/collisions/hPosX", "; vertex #it{x}_{reco} - vertex #it{x}_{true} (cm); counts", kTH1D, {resolutionAxis});
       rResolution.add("MC/resolution/collisions/hPosY", "; vertex #it{y}_{reco} - vertex #it{y}_{true} (cm); counts", kTH1D, {resolutionAxis});
       rResolution.add("MC/resolution/collisions/hPosZ", "; vertex #it{z}_{reco} - vertex #it{z}_{true} (cm); counts", kTH1D, {resolutionAxis});
@@ -1250,12 +1247,6 @@ struct UpcRhoAnalysis {
            phi(leadingPion.px(), leadingPion.py()), phi(subleadingPion.px(), subleadingPion.py()));
   }
 
-  template <typename C>
-  void checkNumberOfCollisionReconstructions(C const& collisions)
-  {
-    rMC.fill(HIST("MC/collisions/hNumOfCollisionRecos"), collisions.size());
-  }
-
   void processSGdata(FullUdSgCollisions::iterator const& collision, FullUdTracks const& tracks)
   {
     int runIndex = getRunIndex(collision.runNumber(), runNumbers);
@@ -1431,12 +1422,6 @@ struct UpcRhoAnalysis {
                    pt(subleadingRecoPion.px(), subleadingRecoPion.py()), eta(subleadingRecoPion.px(), subleadingRecoPion.py(), subleadingRecoPion.pz()), phi(subleadingRecoPion.px(), subleadingRecoPion.py()), subleadingRecoPion.hasTOF());
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processMcRecoWithTruth, "process MC reco with access to MC truth", false);
-
-  void processCollisionRecoCheck(aod::UDMcCollisions::iterator const& /* mcCollision */, soa::SmallGroups<soa::Join<aod::UDMcCollsLabels, aod::UDCollisions>> const& collisions)
-  {
-    checkNumberOfCollisionReconstructions(collisions);
-  }
-  PROCESS_SWITCH(UpcRhoAnalysis, processCollisionRecoCheck, "check number of collision reconstructions", false);
 };
 
 WorkflowSpec defineDataProcessing(ConfigContext const& cfgc)
