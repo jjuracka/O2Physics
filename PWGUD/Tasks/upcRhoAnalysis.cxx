@@ -55,10 +55,10 @@ using namespace o2;
 using namespace o2::framework;
 using namespace o2::framework::expressions;
 
-using FullUdSgCollision = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDCollisionSelExtras, aod::UDZdcsReduced, aod::SGCollisions>::iterator;
-using FullUdDgCollision = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDCollisionSelExtras, aod::UDZdcsReduced>::iterator;
+using FullUdSgCollisions = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDCollisionSelExtras, aod::UDZdcsReduced, aod::SGCollisions>;
+using FullUdDgCollisions = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDCollisionSelExtras, aod::UDZdcsReduced>;
 using FullUdTracks = soa::Join<aod::UDTracks, aod::UDTracksExtra, aod::UDTracksDCA, aod::UDTracksPID, aod::UDTracksFlags>;
-using FullMcUdCollision = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDMcCollsLabels>::iterator;
+using FullMcUdCollisions = soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDMcCollsLabels>;
 
 namespace o2::aod
 {
@@ -1256,7 +1256,7 @@ struct UpcRhoAnalysis {
     rMC.fill(HIST("MC/collisions/hNumOfCollisionRecos"), collisions.size());
   }
 
-  void processSGdata(FullUdSgCollision const& collision, FullUdTracks const& tracks)
+  void processSGdata(FullUdSgCollisions::iterator const& collision, FullUdTracks const& tracks)
   {
     int runIndex = getRunIndex(collision.runNumber(), runNumbers);
     rQC.fill(HIST("QC/collisions/hSelectionCounter"), 0); // all collisions
@@ -1275,7 +1275,7 @@ struct UpcRhoAnalysis {
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processSGdata, "analyse SG data", true);
 
-  void processDGdata(FullUdDgCollision const& collision, FullUdTracks const& tracks)
+  void processDGdata(FullUdDgCollisions::iterator const& collision, FullUdTracks const& tracks)
   {
     int runIndex = getRunIndex(collision.runNumber(), runNumbers);
     rQC.fill(HIST("QC/collisions/hSelectionCounter"), 0); // all collisions
@@ -1287,13 +1287,13 @@ struct UpcRhoAnalysis {
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processDGdata, "analyse DG data", false);
 
-  void processMCdata(aod::UDMcCollision const& mcCollision, aod::UDMcParticles const& mcParticles)
+  void processMCdata(aod::UDMcCollisions::iterator const& mcCollision, aod::UDMcParticles const& mcParticles)
   {
     processMC(mcCollision, mcParticles, -1);
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processMCdata, "analyse MC data", false);
 
-  void processMCdataWithBCs(aod::UDMcCollision const& mcCollision, aod::UDMcParticles const& mcParticles, aod::BCs const& bcs)
+  void processMCdataWithBCs(aod::UDMcCollisions::iterator const& mcCollision, aod::UDMcParticles const& mcParticles, aod::BCs const& bcs)
   {
     int runNumber = -1;
     if (bcs.size() != 0) {
@@ -1432,7 +1432,7 @@ struct UpcRhoAnalysis {
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processMcRecoWithTruth, "process MC reco with access to MC truth", false);
 
-  void processCollisionRecoCheck(aod::UDMcCollision const& /* mcCollision */, soa::SmallGroups<soa::Join<aod::UDMcCollsLabels, aod::UDCollisions>> const& collisions)
+  void processCollisionRecoCheck(aod::UDMcCollisions::iterator const& /* mcCollision */, soa::SmallGroups<soa::Join<aod::UDMcCollsLabels, aod::UDCollisions>> const& collisions)
   {
     checkNumberOfCollisionReconstructions(collisions);
   }
