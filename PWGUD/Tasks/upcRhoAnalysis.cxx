@@ -253,7 +253,6 @@ struct UpcRhoAnalysis {
   Configurable<int> tracksMinItsNClsCut{"tracksMinItsNClsCut", 5, "min ITS clusters cut"};
   Configurable<float> tracksMaxItsChi2NClCut{"tracksMaxItsChi2NClCut", 36.0, "max ITS chi2/Ncls cut"};
   Configurable<int> tracksMinTpcNClsFoundCut{"tracksMinTpcNClsFoundCut", 80, "min TPC found clusters cut"};
-  Configurable<float> tracksMinTpcChi2NClCut{"tracksMinTpcChi2NClCut", 0.0, "min TPC chi2/Ncls cut"};
   Configurable<float> tracksMaxTpcChi2NClCut{"tracksMaxTpcChi2NClCut", 4.0, "max TPC chi2/Ncls cut"};
   Configurable<float> tracksMinPtCut{"tracksMinPtCut", 0.2, "min pT cut on tracks"};
   Configurable<float> tracksEtaCut{"tracksEtaCut", 0.8, "max |eta| cut on tracks"};
