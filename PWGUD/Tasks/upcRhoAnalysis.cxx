@@ -842,46 +842,31 @@ struct UpcRhoAnalysis {
     return system;
   }
 
-  double deltaPhi(const ROOT::Math::PxPyPzMVector& p1, const ROOT::Math::PxPyPzMVector& p2)
+  float getDeltaPhi(const std::vector<ROOT::Math::PxPyPzMVector>& cutTracksLVs, const bool doRandom = false)
   {
-    double dPhi = p1.Phi() - p2.Phi();
-    while (dPhi >= o2::constants::math::PI) {
-      dPhi -= o2::constants::math::TwoPI;
-    }
-    while (dPhi < -o2::constants::math::PI) {
-      dPhi += o2::constants::math::TwoPI;
-    }
-    return dPhi;
-  }
+    std::array<int, 2> indices = {0, 1}; // by default the tracks are ordered with positive first
 
-  float getPhiRandom(const std::vector<ROOT::Math::PxPyPzMVector>& cutTracksLVs) // decay phi anisotropy
-  {                                                                              // two possible definitions of phi: randomize the tracks
-    std::array<int, 2> indices = {0, 1};
-    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();            // get time-based seed
-    std::shuffle(std::begin(indices), std::end(indices), std::default_random_engine(seed)); // shuffle indices
-    // calculate phi
+    // if desired, shuffle the indices to randomize the order of the tracks
+    if (doRandom) {
+      unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+      std::shuffle(std::begin(indices), std::end(indices), std::default_random_engine(seed));
+    }
+
+    // calculate delta phi
     const auto& p1 = cutTracksLVs[indices[0]];
     const auto& p2 = cutTracksLVs[indices[1]];
     ROOT::Math::PxPyPzMVector pPlus = p1 + p2, pMinus = p1 - p2;
-    return deltaPhi(pPlus, pMinus);
-  }
+    double deltaPhi = pPlus.Phi() - pMinus.Phi();
 
-  template <typename T>
-  float getPhiCharge(const T& cutTracks, const std::vector<ROOT::Math::PxPyPzMVector>& cutTracksLVs)
-  { // two possible definitions of phi: charge-based assignment
-    const auto& p1 = (cutTracks[0].sign() > 0) ? cutTracksLVs[0] : cutTracksLVs[1];
-    const auto& p2 = (cutTracks[0].sign() > 0) ? cutTracksLVs[1] : cutTracksLVs[0];
-    ROOT::Math::PxPyPzMVector pPlus = p1 + p2, pMinus = p1 - p2;
-    return deltaPhi(pPlus, pMinus);
-  }
+    // ensure delta phi is in the range [-pi, pi)
+    while (deltaPhi >= o2::constants::math::PI) {
+      deltaPhi -= o2::constants::math::TwoPI;
+    }
+    while (deltaPhi < -o2::constants::math::PI) {
+      deltaPhi += o2::constants::math::TwoPI;
+    }
 
-  template <typename T>
-  float getPhiChargeMC(const T& cutTracks, const std::vector<ROOT::Math::PxPyPzMVector>& cutTracksLVs)
-  { // the same as for data but using pdg code instead of charge
-    const auto& p1 = (cutTracks[0].pdgCode() > 0) ? cutTracksLVs[0] : cutTracksLVs[1];
-    const auto& p2 = (cutTracks[0].pdgCode() > 0) ? cutTracksLVs[1] : cutTracksLVs[0];
-    ROOT::Math::PxPyPzMVector pPlus = p1 + p2, pMinus = p1 - p2;
-    return deltaPhi(pPlus, pMinus);
+    return deltaPhi;
   }
 
   // function to obtain index of run from the run number vector
@@ -1001,8 +986,8 @@ struct UpcRhoAnalysis {
     float subleadingEta = eta(subleadingTrack.px(), subleadingTrack.py(), subleadingTrack.pz());
     float leadingPhi = phi(leadingTrack.px(), leadingTrack.py());
     float subleadingPhi = phi(subleadingTrack.px(), subleadingTrack.py());
-    float phiRandom = getPhiRandom(cutTracksLVs);
-    float phiCharge = getPhiCharge(cutTracks, cutTracksLVs);
+    float phiRandom = getDeltaPhi(cutTracksLVs, true);
+    float phiCharge = getDeltaPhi(cutTracksLVs);
 
     if (applyPid && !tracksPassPID(cutTracks)) { // apply PID cut before creating derived data if desired
       return;
@@ -1198,8 +1183,8 @@ struct UpcRhoAnalysis {
     float pT = system.Pt();
     float rapidity = system.Rapidity();
     float systemPhi = system.Phi() + o2::constants::math::PI;
-    float phiRandom = getPhiRandom(mcParticlesLVs);
-    float phiCharge = getPhiChargeMC(cutMcParticles, mcParticlesLVs);
+    float phiRandom = getDeltaPhi(mcParticlesLVs, true);
+    float phiCharge = getDeltaPhi(mcParticlesLVs);
 
     auto leadingPion = momentum(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()) > momentum(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()) ? cutMcParticles[0] : cutMcParticles[1];
     auto subleadingPion = (leadingPion == cutMcParticles[0]) ? cutMcParticles[1] : cutMcParticles[0];
