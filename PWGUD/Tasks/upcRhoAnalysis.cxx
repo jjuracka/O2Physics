@@ -163,6 +163,13 @@ DECLARE_SOA_COLUMN(GenTrackOnePhi, genTrackOnePhi, float);
 DECLARE_SOA_COLUMN(GenTrackTwoPhi, genTrackTwoPhi, float);
 DECLARE_SOA_COLUMN(GenTrackOneE, genTrackOneE, float);
 DECLARE_SOA_COLUMN(GenTrackTwoE, genTrackTwoE, float);
+// system info
+DECLARE_SOA_COLUMN(GenSystemM, genSystemM, double);
+DECLARE_SOA_COLUMN(GenSystemPt, genSystemPt, double);
+DECLARE_SOA_COLUMN(GenSystemY, genSystemY, double);
+DECLARE_SOA_COLUMN(GenSystemPhi, genSystemPhi, double);
+DECLARE_SOA_COLUMN(GenDeltaPhiCharge, genDeltaPhiCharge, double);
+DECLARE_SOA_COLUMN(GenDeltaPhiRandom, genDeltaPhiRandom, double);
 } // namespace gen_tree
 DECLARE_SOA_TABLE(GenTree, "AOD", "GENTREE",
                   gen_tree::GenRunNumber,
@@ -172,7 +179,8 @@ DECLARE_SOA_TABLE(GenTree, "AOD", "GENTREE",
                   gen_tree::GenTrackOnePt, gen_tree::GenTrackTwoPt,
                   gen_tree::GenTrackOneEta, gen_tree::GenTrackTwoEta,
                   gen_tree::GenTrackOnePhi, gen_tree::GenTrackTwoPhi,
-                  gen_tree::GenTrackOneE, gen_tree::GenTrackTwoE);
+                  gen_tree::GenTrackOneE, gen_tree::GenTrackTwoE,
+                  gen_tree::GenSystemM, gen_tree::GenSystemPt, gen_tree::GenSystemY, gen_tree::GenSystemPhi, gen_tree::GenDeltaPhiCharge, gen_tree::GenDeltaPhiRandom);
 
 namespace resolution_tree
 {
@@ -200,7 +208,8 @@ DECLARE_SOA_COLUMN(GenSystemM, genSystemM, double);
 DECLARE_SOA_COLUMN(GenSystemPt, genSystemPt, double);
 DECLARE_SOA_COLUMN(GenSystemY, genSystemY, double);
 DECLARE_SOA_COLUMN(GenSystemPhi, genSystemPhi, double);
-DECLARE_SOA_COLUMN(GenDeltaPhi, genDeltaPhi, double);
+DECLARE_SOA_COLUMN(GenDeltaPhiCharge, genDeltaPhiCharge, double);
+DECLARE_SOA_COLUMN(GenDeltaPhiRandom, genDeltaPhiRandom, double);
 // reco event info
 DECLARE_SOA_COLUMN(RecoRunNumber, recoRunNumber, uint);
 DECLARE_SOA_COLUMN(RecoGlobalBC, recoGlobalBC, uint64_t);
@@ -225,7 +234,8 @@ DECLARE_SOA_COLUMN(RecoSystemM, recoSystemM, float);
 DECLARE_SOA_COLUMN(RecoSystemPt, recoSystemPt, float);
 DECLARE_SOA_COLUMN(RecoSystemY, recoSystemY, float);
 DECLARE_SOA_COLUMN(RecoSystemPhi, recoSystemPhi, float);
-DECLARE_SOA_COLUMN(RecoDeltaPhi, recoDeltaPhi, float);
+DECLARE_SOA_COLUMN(RecoDeltaPhiCharge, recoDeltaPhiCharge, float);
+DECLARE_SOA_COLUMN(RecoDeltaPhiRandom, recoDeltaPhiRandom, float);
 } // namespace resolution_tree
 DECLARE_SOA_TABLE(ResolutionTree, "AOD", "RESOLUTIONTREE",
                   resolution_tree::IsGenInAxE, resolution_tree::IsRecoInAxE,
@@ -235,7 +245,7 @@ DECLARE_SOA_TABLE(ResolutionTree, "AOD", "RESOLUTIONTREE",
                   resolution_tree::GenTrackOnePt, resolution_tree::GenTrackTwoPt,
                   resolution_tree::GenTrackOneEta, resolution_tree::GenTrackTwoEta,
                   resolution_tree::GenTrackOnePhi, resolution_tree::GenTrackTwoPhi,
-                  resolution_tree::GenSystemM, resolution_tree::GenSystemPt, resolution_tree::GenSystemY, resolution_tree::GenSystemPhi, resolution_tree::GenDeltaPhi,
+                  resolution_tree::GenSystemM, resolution_tree::GenSystemPt, resolution_tree::GenSystemY, resolution_tree::GenSystemPhi, resolution_tree::GenDeltaPhiCharge, resolution_tree::GenDeltaPhiRandom,
                   resolution_tree::RecoRunNumber, resolution_tree::RecoGlobalBC, resolution_tree::RecoLocalBC,
                   resolution_tree::RecoPosX, resolution_tree::RecoPosY, resolution_tree::RecoPosZ,
                   resolution_tree::RecoTrackOneCharge, resolution_tree::RecoTrackTwoCharge,
@@ -243,7 +253,7 @@ DECLARE_SOA_TABLE(ResolutionTree, "AOD", "RESOLUTIONTREE",
                   resolution_tree::RecoTrackOneEta, resolution_tree::RecoTrackTwoEta,
                   resolution_tree::RecoTrackOnePhi, resolution_tree::RecoTrackTwoPhi,
                   resolution_tree::RecoTrackOneHasTOF, resolution_tree::RecoTrackTwoHasTOF,
-                  resolution_tree::RecoSystemM, resolution_tree::RecoSystemPt, resolution_tree::RecoSystemY, resolution_tree::RecoSystemPhi, resolution_tree::RecoDeltaPhi);
+                  resolution_tree::RecoSystemM, resolution_tree::RecoSystemPt, resolution_tree::RecoSystemY, resolution_tree::RecoSystemPhi, resolution_tree::RecoDeltaPhiCharge, resolution_tree::RecoDeltaPhiRandom);
 } // namespace o2::aod
 
 struct UpcRhoAnalysis {
@@ -1278,7 +1288,8 @@ struct UpcRhoAnalysis {
             pt(cutMcParticles[0].px(), cutMcParticles[0].py()), pt(cutMcParticles[1].px(), cutMcParticles[1].py()),
             eta(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()), eta(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()),
             phi(cutMcParticles[0].px(), cutMcParticles[0].py()), phi(cutMcParticles[1].px(), cutMcParticles[1].py()),
-            cutMcParticles[0].e(), cutMcParticles[1].e());
+            cutMcParticles[0].e(), cutMcParticles[1].e(),
+            mass, pT, rapidity, systemPhi, phiCharge, phiRandom);
   }
 
   void processSGdata(FullUdSgCollisions::iterator const& collision, FullUdTracks const& tracks)
@@ -1349,13 +1360,13 @@ struct UpcRhoAnalysis {
     int genTrackOnePDG = -999, genTrackTwoPDG = -999;
     float genTrackOnePt = -999.0, genTrackTwoPt = -999.0, genTrackOneEta = -999.0, genTrackTwoEta = -999.0, genTrackOnePhi = -999.0, genTrackTwoPhi = -999.0;
 
-    float genSystemM = -999.0, genSystemPt = -999.0, genSystemRapidity = -999.0, genSystemPhi = -999.0, genDeltaPhi = -999.0;
+    float genSystemM = -999.0, genSystemPt = -999.0, genSystemRapidity = -999.0, genSystemPhi = -999.0, genDeltaPhiCharge = -999.0, genDeltaPhiRandom = -999.0;
 
     int recoTrackOneCharge = -999, recoTrackTwoCharge = -999;
     float recoTrackOnePt = -999.0, recoTrackTwoPt = -999.0, recoTrackOneEta = -999.0, recoTrackTwoEta = -999.0, recoTrackOnePhi = -999.0, recoTrackTwoPhi = -999.0;
     bool recoTrackOneHasTOF = false, recoTrackTwoHasTOF = false;
 
-    float recoSystemM = -999.0, recoSystemPt = -999.0, recoSystemRapidity = -999.0, recoSystemPhi = -999.0, recoDeltaPhi = -999.0;
+    float recoSystemM = -999.0, recoSystemPt = -999.0, recoSystemRapidity = -999.0, recoSystemPhi = -999.0, recoDeltaPhiCharge = -999.0, recoDeltaPhiRandom = -999.0;
 
     // begin with McCollision and McParticles to fill the generated variables
     genGlobalBC = mcCollision.globalBC();
@@ -1407,7 +1418,8 @@ struct UpcRhoAnalysis {
     genSystemPt = genSystem.Pt();
     genSystemRapidity = genSystem.Rapidity();
     genSystemPhi = genSystem.Phi() + o2::constants::math::PI;
-    genDeltaPhi = getDeltaPhi({genPiPos, genPiNeg});
+    genDeltaPhiCharge = getDeltaPhi({genPiPos, genPiNeg});
+    genDeltaPhiRandom = getDeltaPhi({genPiPos, genPiNeg}, true);
 
     if (!systemPassesCuts(genSystem)) {
       isGenInAxE = false; // generated system outside of acceptance
@@ -1481,7 +1493,8 @@ struct UpcRhoAnalysis {
         recoSystemPt = recoSystem.Pt();
         recoSystemRapidity = recoSystem.Rapidity();
         recoSystemPhi = recoSystem.Phi() + o2::constants::math::PI;
-        recoDeltaPhi = getDeltaPhi({recoPiPos, recoPiNeg});
+        recoDeltaPhiCharge = getDeltaPhi({recoPiPos, recoPiNeg});
+        recoDeltaPhiRandom = getDeltaPhi({recoPiPos, recoPiNeg}, true);
 
         if (!systemPassesCuts(recoSystem)) {
           isRecoInAxE = false;
@@ -1498,11 +1511,11 @@ struct UpcRhoAnalysis {
                    genGlobalBC, genLocalBC,
                    genPosX, genPosY, genPosZ,
                    genTrackOnePDG, genTrackTwoPDG, genTrackOnePt, genTrackTwoPt, genTrackOneEta, genTrackTwoEta, genTrackOnePhi, genTrackTwoPhi,
-                   genSystemM, genSystemPt, genSystemRapidity, genSystemPhi, genDeltaPhi,
+                   genSystemM, genSystemPt, genSystemRapidity, genSystemPhi, genDeltaPhiCharge, genDeltaPhiRandom,
                    recoRunNumber, recoGlobalBC, recoLocalBC,
                    recoPosX, recoPosY, recoPosZ,
                    recoTrackOneCharge, recoTrackTwoCharge, recoTrackOnePt, recoTrackTwoPt, recoTrackOneEta, recoTrackTwoEta, recoTrackOnePhi, recoTrackTwoPhi, recoTrackOneHasTOF, recoTrackTwoHasTOF,
-                   recoSystemM, recoSystemPt, recoSystemRapidity, recoSystemPhi, recoDeltaPhi);
+                   recoSystemM, recoSystemPt, recoSystemRapidity, recoSystemPhi, recoDeltaPhiCharge, recoDeltaPhiRandom);
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processResolution, "check resolution of kinematic variables", false);
 };
