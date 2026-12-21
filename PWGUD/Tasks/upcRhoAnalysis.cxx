@@ -67,17 +67,18 @@ namespace reco_tree
 {
 // event info
 DECLARE_SOA_COLUMN(RecoSetting, recoSetting, uint16_t);
-DECLARE_SOA_COLUMN(RunNumber, runNumber, int32_t);
-DECLARE_SOA_COLUMN(PosX, posX, float);
-DECLARE_SOA_COLUMN(PosY, posY, float);
-DECLARE_SOA_COLUMN(PosZ, posZ, float);
+DECLARE_SOA_COLUMN(RecoRunNumber, recoRunNumber, uint);
+DECLARE_SOA_COLUMN(RecoGlobalBC, recoGlobalBC, uint64_t);
+DECLARE_SOA_COLUMN(RecoLocalBC, recoLocalBC, uint);
 DECLARE_SOA_COLUMN(OccupancyInTime, occupancyInTime, float);
 DECLARE_SOA_COLUMN(HadronicRate, hadronicRate, float);
-DECLARE_SOA_COLUMN(GlobalBC, globalBC, uint64_t);
-DECLARE_SOA_COLUMN(LocalBC, localBC, int);
 DECLARE_SOA_COLUMN(KNoCollInTimeRangeStandard, kNoCollInTimeRangeStandard, bool);
 DECLARE_SOA_COLUMN(KNoCollInRofStandard, kNoCollInRofStandard, bool);
 DECLARE_SOA_COLUMN(KNoHighMultCollInPrevRof, kNoHighMultCollInPrevRof, bool);
+// vertex info
+DECLARE_SOA_COLUMN(RecoPosX, recoPosX, float);
+DECLARE_SOA_COLUMN(RecoPosY, recoPosY, float);
+DECLARE_SOA_COLUMN(RecoPosZ, recoPosZ, float);
 // FIT info
 DECLARE_SOA_COLUMN(TotalFT0AmplitudeA, totalFT0AmplitudeA, float);
 DECLARE_SOA_COLUMN(TotalFT0AmplitudeC, totalFT0AmplitudeC, float);
@@ -95,41 +96,52 @@ DECLARE_SOA_COLUMN(EnergyCommonZNC, energyCommonZNC, float);
 DECLARE_SOA_COLUMN(TimeZNA, timeZNA, float);
 DECLARE_SOA_COLUMN(TimeZNC, timeZNC, float);
 DECLARE_SOA_COLUMN(NeutronClass, neutronClass, int);
-// tracks
-DECLARE_SOA_COLUMN(LeadingTrackSign, leadingTrackSign, int);
-DECLARE_SOA_COLUMN(SubleadingTrackSign, subleadingTrackSign, int);
-DECLARE_SOA_COLUMN(LeadingTrackPt, leadingTrackPt, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPt, subleadingTrackPt, float);
-DECLARE_SOA_COLUMN(LeadingTrackEta, leadingTrackEta, float);
-DECLARE_SOA_COLUMN(SubleadingTrackEta, subleadingTrackEta, float);
-DECLARE_SOA_COLUMN(LeadingTrackPhi, leadingTrackPhi, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPhi, subleadingTrackPhi, float);
-DECLARE_SOA_COLUMN(LeadingTrackPiPID, leadingTrackPiPID, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPiPID, subleadingTrackPiPID, float);
-DECLARE_SOA_COLUMN(LeadingTrackElPID, leadingTrackElPID, float);
-DECLARE_SOA_COLUMN(SubleadingTrackElPID, subleadingTrackElPID, float);
-DECLARE_SOA_COLUMN(LeadingTrackKaPID, leadingTrackKaPID, float);
-DECLARE_SOA_COLUMN(SubleadingTrackKaPID, subleadingTrackKaPID, float);
-DECLARE_SOA_COLUMN(LeadingTrackPrPID, leadingTrackPrPID, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPrPID, subleadingTrackPrPID, float);
-DECLARE_SOA_COLUMN(LeadingTrackTofHit, leadingTrackTofHit, int);
-DECLARE_SOA_COLUMN(SubleadingTrackTofHit, subleadingTrackTofHit, int);
+// tracks info
+DECLARE_SOA_COLUMN(RecoTrackOneCharge, recoTrackOneCharge, int);
+DECLARE_SOA_COLUMN(RecoTrackTwoCharge, recoTrackTwoCharge, int);
+DECLARE_SOA_COLUMN(RecoTrackOnePt, recoTrackOnePt, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPt, recoTrackTwoPt, float);
+DECLARE_SOA_COLUMN(RecoTrackOneEta, recoTrackOneEta, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoEta, recoTrackTwoEta, float);
+DECLARE_SOA_COLUMN(RecoTrackOnePhi, recoTrackOnePhi, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPhi, recoTrackTwoPhi, float);
+DECLARE_SOA_COLUMN(RecoTrackOneHasTOF, recoTrackOneHasTOF, bool);
+DECLARE_SOA_COLUMN(RecoTrackTwoHasTOF, recoTrackTwoHasTOF, bool);
+DECLARE_SOA_COLUMN(RecoTrackOnePiPID, recoTrackOnePiPID, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPiPID, recoTrackTwoPiPID, float);
+DECLARE_SOA_COLUMN(RecoTrackOneElPID, recoTrackOneElPID, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoElPID, recoTrackTwoElPID, float);
+DECLARE_SOA_COLUMN(RecoTrackOneKaPID, recoTrackOneKaPID, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoKaPID, recoTrackTwoKaPID, float);
+DECLARE_SOA_COLUMN(RecoTrackOnePrPID, recoTrackOnePrPID, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPrPID, recoTrackTwoPrPID, float);
+// system info
+DECLARE_SOA_COLUMN(RecoSystemM, recoSystemM, float);
+DECLARE_SOA_COLUMN(RecoSystemPt, recoSystemPt, float);
+DECLARE_SOA_COLUMN(RecoSystemY, recoSystemY, float);
+DECLARE_SOA_COLUMN(RecoSystemPhi, recoSystemPhi, float);
+DECLARE_SOA_COLUMN(RecoDeltaPhiCharge, recoDeltaPhiCharge, float);
+DECLARE_SOA_COLUMN(RecoDeltaPhiRandom, recoDeltaPhiRandom, float);
 } // namespace reco_tree
 DECLARE_SOA_TABLE(RecoTree, "AOD", "RECOTREE",
-                  reco_tree::RecoSetting, reco_tree::RunNumber, reco_tree::PosX, reco_tree::PosY, reco_tree::PosZ, reco_tree::OccupancyInTime, reco_tree::HadronicRate, reco_tree::GlobalBC, reco_tree::LocalBC,
+                  reco_tree::RecoSetting, reco_tree::RecoRunNumber, 
+                  reco_tree::RecoGlobalBC, reco_tree::RecoLocalBC,
+                  reco_tree::OccupancyInTime, reco_tree::HadronicRate, 
                   reco_tree::KNoCollInTimeRangeStandard, reco_tree::KNoCollInRofStandard, reco_tree::KNoHighMultCollInPrevRof,
+                  reco_tree::RecoPosX, reco_tree::RecoPosY, reco_tree::RecoPosZ,
                   reco_tree::TotalFT0AmplitudeA, reco_tree::TotalFT0AmplitudeC, reco_tree::TotalFV0AmplitudeA, reco_tree::TotalFDDAmplitudeA, reco_tree::TotalFDDAmplitudeC,
                   reco_tree::TimeFT0A, reco_tree::TimeFT0C, reco_tree::TimeFV0A, reco_tree::TimeFDDA, reco_tree::TimeFDDC,
                   reco_tree::EnergyCommonZNA, reco_tree::EnergyCommonZNC, reco_tree::TimeZNA, reco_tree::TimeZNC, reco_tree::NeutronClass,
-                  reco_tree::LeadingTrackSign, reco_tree::SubleadingTrackSign,
-                  reco_tree::LeadingTrackPt, reco_tree::SubleadingTrackPt,
-                  reco_tree::LeadingTrackEta, reco_tree::SubleadingTrackEta,
-                  reco_tree::LeadingTrackPhi, reco_tree::SubleadingTrackPhi,
-                  reco_tree::LeadingTrackPiPID, reco_tree::SubleadingTrackPiPID,
-                  reco_tree::LeadingTrackElPID, reco_tree::SubleadingTrackElPID,
-                  reco_tree::LeadingTrackKaPID, reco_tree::SubleadingTrackKaPID,
-                  reco_tree::LeadingTrackPrPID, reco_tree::SubleadingTrackPrPID,
-                  reco_tree::LeadingTrackTofHit, reco_tree::SubleadingTrackTofHit);
+                  reco_tree::RecoTrackOneCharge, reco_tree::RecoTrackTwoCharge,
+                  reco_tree::RecoTrackOnePt, reco_tree::RecoTrackTwoPt,
+                  reco_tree::RecoTrackOneEta, reco_tree::RecoTrackTwoEta,
+                  reco_tree::RecoTrackOnePhi, reco_tree::RecoTrackTwoPhi,
+                  reco_tree::RecoTrackOneHasTOF, reco_tree::RecoTrackTwoHasTOF,
+                  reco_tree::RecoTrackOnePiPID, reco_tree::RecoTrackTwoPiPID,
+                  reco_tree::RecoTrackOneElPID, reco_tree::RecoTrackTwoElPID,
+                  reco_tree::RecoTrackOneKaPID, reco_tree::RecoTrackTwoKaPID,
+                  reco_tree::RecoTrackOnePrPID, reco_tree::RecoTrackTwoPrPID,
+                  reco_tree::RecoSystemM, reco_tree::RecoSystemPt, reco_tree::RecoSystemY, reco_tree::RecoSystemPhi, reco_tree::RecoDeltaPhiCharge, reco_tree::RecoDeltaPhiRandom);
 namespace gen_tree
 {
 // event info
@@ -367,12 +379,12 @@ struct UpcRhoAnalysis {
       rQC.addClone("QC/tracks/all/", "QC/tracks/trackSelections/");
       rQC.addClone("QC/tracks/all/", "QC/tracks/systemSelections/");
       rQC.add("QC/tracks/trackSelections/hRemainingTracks", "; remaining tracks; counts", kTH1D, {{21, -0.5, 20.5}});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPi2D", "; TPC #it{n#sigma}(#pi)_{leading}; TPC #it{n#sigma}(#pi)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPi2DAfterCut", "; TPC #it{n#sigma}(#pi)_{leading}; TPC #it{n#sigma}(#pi)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaEl2D", "; TPC #it{n#sigma}(e)_{leading}; TPC #it{n#sigma}(e)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaKa2D", "; TPC #it{n#sigma}(K)_{leading}; TPC #it{n#sigma}(K)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPr2D", "; TPC #it{n#sigma}(p)_{leading}; TPC #it{n#sigma}(p)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
-      rQC.add("QC/tracks/trackSelections/hTpcNSigmaMu2D", "; TPC #it{n#sigma}(#mu)_{leading}; TPC #it{n#sigma}(#mu)_{subleading}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPi2D", "; TPC #it{n#sigma}(#pi)_{positive}; TPC #it{n#sigma}(#pi)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPi2DAfterCut", "; TPC #it{n#sigma}(#pi)_{positive}; TPC #it{n#sigma}(#pi)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaEl2D", "; TPC #it{n#sigma}(e)_{positive}; TPC #it{n#sigma}(e)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaKa2D", "; TPC #it{n#sigma}(K)_{positive}; TPC #it{n#sigma}(K)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaPr2D", "; TPC #it{n#sigma}(p)_{positive}; TPC #it{n#sigma}(p)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
+      rQC.add("QC/tracks/trackSelections/hTpcNSigmaMu2D", "; TPC #it{n#sigma}(#mu)_{positive}; TPC #it{n#sigma}(#mu)_{negative}; counts", kTH2D, {nSigmaAxis, nSigmaAxis});
       // selection counter
       std::vector<std::string> trackSelectionCounterLabels = {"all tracks", "PV contributor", "ITS #it{N}_{cls}", "itsClusterMap check", "ITS #it{#chi}^{2}/#it{N}_{cls}", "TPC #it{#chi}^{2}/#it{N}_{cls}", "TPC found clusters",
                                                               "#it{p}_{T}", "#it{#eta}", "exactly 2 tracks", "PID"};
@@ -386,7 +398,7 @@ struct UpcRhoAnalysis {
         rQC.get<TH2>(HIST("QC/tracks/hSelectionCounterPerRun"))->GetYaxis()->SetBinLabel(i + 1, std::to_string(runNumbers[i]).c_str());
       }
 
-      rQC.add("QC/tracks/hTofHitCheck", "; leading track TOF hit; subleading track TOF hit; counts", kTH2D, {{2, -0.5, 1.5}, {2, -0.5, 1.5}});
+      rQC.add("QC/tracks/hTofHitCheck", "; positive track TOF hit; negative track TOF hit; counts", kTH2D, {{2, -0.5, 1.5}, {2, -0.5, 1.5}});
       rQC.add("QC/tracks/hTofHitCounter", "; number of tracks with TOF hit; counts", kTH1D, {{3, -0.5, 2.5}});
       // PID "radii" plots
       rQC.add("QC/tracks/hPiPIDRadius", "; #it{n#sigma}(#pi) radius; counts", kTH1D, {{100, 0.0, 10.0}});
@@ -395,9 +407,9 @@ struct UpcRhoAnalysis {
       rQC.add("QC/tracks/hPrPIDRadius", "; #it{n#sigma}(p) radius; counts", kTH1D, {{100, 0.0, 10.0}});
 
       // TRACKS (2D)
-      rTracks.add("tracks/trackSelections/unlike-sign/hPt", "; #it{p}_{T leading} (GeV/#it{c}); #it{p}_{T subleading} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
-      rTracks.add("tracks/trackSelections/unlike-sign/hEta", "; #it{#eta}_{leading}; #it{#eta}_{subleading}; counts", kTH2D, {etaAxis, etaAxis});
-      rTracks.add("tracks/trackSelections/unlike-sign/hPhi", "; #it{#phi}_{leading} (rad); #it{#phi}_{subleading} (rad); counts", kTH2D, {phiAxis, phiAxis});
+      rTracks.add("tracks/trackSelections/unlike-sign/hPt", "; #it{p}_{T positive} (GeV/#it{c}); #it{p}_{T negative} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
+      rTracks.add("tracks/trackSelections/unlike-sign/hEta", "; #it{#eta}_{positive}; #it{#eta}_{negative}; counts", kTH2D, {etaAxis, etaAxis});
+      rTracks.add("tracks/trackSelections/unlike-sign/hPhi", "; #it{#phi}_{positive} (rad); #it{#phi}_{negative} (rad); counts", kTH2D, {phiAxis, phiAxis});
       rTracks.addClone("tracks/trackSelections/unlike-sign/", "tracks/trackSelections/like-sign/positive/");
       rTracks.addClone("tracks/trackSelections/unlike-sign/", "tracks/trackSelections/like-sign/negative/");
       rTracks.addClone("tracks/trackSelections/", "tracks/systemSelections/");
@@ -563,11 +575,11 @@ struct UpcRhoAnalysis {
   }
 
   template <int cuts, int charge>
-  void fillTrack2dHistos(float leadingPt, float subleadingPt, float leadingEta, float subleadingEta, float leadingPhi, float subleadingPhi)
+  void fillTrack2dHistos(float positivePt, float negativePt, float positiveEta, float negativeEta, float positivePhi, float negativePhi)
   {
-    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hPt"), leadingPt, subleadingPt);
-    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hEta"), leadingEta, subleadingEta);
-    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hPhi"), leadingPhi, subleadingPhi);
+    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hPt"), positivePt, negativePt);
+    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hEta"), positiveEta, negativeEta);
+    rTracks.fill(HIST("tracks/") + HIST(AppliedSelections[cuts]) + HIST(ChargeLabel[charge]) + HIST("hPhi"), positivePhi, negativePhi);
   }
 
   template <int cuts, int neutronClass, int charge>
@@ -977,58 +989,31 @@ struct UpcRhoAnalysis {
       cutTracksLVs.push_back(ROOT::Math::PxPyPzMVector(cutTrack.px(), cutTrack.py(), cutTrack.pz(), o2::constants::physics::MassPionCharged)); // apriori assume pion mass
     }
 
-    // differentiate leading- and subleading-momentum tracks
-    auto leadingTrack = momentum(cutTracks[0].px(), cutTracks[0].py(), cutTracks[0].pz()) > momentum(cutTracks[1].px(), cutTracks[1].py(), cutTracks[1].pz()) ? cutTracks[0] : cutTracks[1];
-    auto subleadingTrack = (leadingTrack == cutTracks[0]) ? cutTracks[1] : cutTracks[0];
+    // swap tracks if the first has negative charge (if tracks are same-charged, the ordering is arbitrary)
+    if (tracksTotalCharge(cutTracks) == 0 && cutTracks[0].sign() < 0) {
+      std::swap(cutTracks[0], cutTracks[1]);
+      std::swap(cutTracksLVs[0], cutTracksLVs[1]);
+    }
 
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPi2D"), leadingTrack.tpcNSigmaPi(), subleadingTrack.tpcNSigmaPi());
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaEl2D"), leadingTrack.tpcNSigmaEl(), subleadingTrack.tpcNSigmaEl());
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaKa2D"), leadingTrack.tpcNSigmaKa(), subleadingTrack.tpcNSigmaKa());
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPr2D"), leadingTrack.tpcNSigmaPr(), subleadingTrack.tpcNSigmaPr());
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaMu2D"), leadingTrack.tpcNSigmaMu(), subleadingTrack.tpcNSigmaMu());
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPi2D"), cutTracks[0].tpcNSigmaPi(), cutTracks[1].tpcNSigmaPi());
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaEl2D"), cutTracks[0].tpcNSigmaEl(), cutTracks[1].tpcNSigmaEl());
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaKa2D"), cutTracks[0].tpcNSigmaKa(), cutTracks[1].tpcNSigmaKa());
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPr2D"), cutTracks[0].tpcNSigmaPr(), cutTracks[1].tpcNSigmaPr());
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaMu2D"), cutTracks[0].tpcNSigmaMu(), cutTracks[1].tpcNSigmaMu());
 
-    float leadingPt = leadingTrack.pt();
-    float subleadingPt = subleadingTrack.pt();
-    float leadingEta = eta(leadingTrack.px(), leadingTrack.py(), leadingTrack.pz());
-    float subleadingEta = eta(subleadingTrack.px(), subleadingTrack.py(), subleadingTrack.pz());
-    float leadingPhi = phi(leadingTrack.px(), leadingTrack.py());
-    float subleadingPhi = phi(subleadingTrack.px(), subleadingTrack.py());
+    float positivePt = cutTracks[0].pt();
+    float negativePt = cutTracks[1].pt();
+    float positiveEta = eta(cutTracks[0].px(), cutTracks[0].py(), cutTracks[0].pz());
+    float negativeEta = eta(cutTracks[1].px(), cutTracks[1].py(), cutTracks[1].pz());
+    float positivePhi = phi(cutTracks[0].px(), cutTracks[0].py());
+    float negativePhi = phi(cutTracks[1].px(), cutTracks[1].py());
     float phiRandom = getDeltaPhi(cutTracksLVs, true);
     float phiCharge = getDeltaPhi(cutTracksLVs);
 
     if (applyPid && !tracksPassPID(cutTracks)) { // apply PID cut before creating derived data if desired
       return;
     }
-
-    // fill recoTree
-    recoTree(collision.flags(), collision.runNumber(), collision.posX(), collision.posY(), collision.posZ(), collision.occupancyInTime(), collision.hadronicRate(), collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-             collision.trs(), collision.trofs(), collision.hmpr(),
-             collision.totalFT0AmplitudeA(), collision.totalFT0AmplitudeC(), collision.totalFV0AmplitudeA(), collision.totalFDDAmplitudeA(), collision.totalFDDAmplitudeC(),
-             collision.timeFT0A(), collision.timeFT0C(), collision.timeFV0A(), collision.timeFDDA(), collision.timeFDDC(),
-             energyCommonZNA, energyCommonZNC, timeZNA, timeZNC, neutronClass,
-             leadingTrack.sign(), subleadingTrack.sign(),
-             leadingPt, subleadingPt,
-             leadingEta, subleadingEta,
-             leadingPhi, subleadingPhi,
-             leadingTrack.tpcNSigmaPi(), subleadingTrack.tpcNSigmaPi(),
-             leadingTrack.tpcNSigmaEl(), subleadingTrack.tpcNSigmaEl(),
-             leadingTrack.tpcNSigmaKa(), subleadingTrack.tpcNSigmaKa(),
-             leadingTrack.tpcNSigmaPr(), subleadingTrack.tpcNSigmaPr(),
-             leadingTrack.hasTOF(), subleadingTrack.hasTOF());
-
-    if (!tracksPassPID(cutTracks)) { // apply PID cut
-      return;
-    }
-    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPi2DAfterCut"), leadingTrack.tpcNSigmaPi(), subleadingTrack.tpcNSigmaPi());
-
-    for (const auto& cutTrack : cutTracks) {
-      rQC.fill(HIST("QC/tracks/hSelectionCounter"), 10);
-      rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 10, runIndex);
-      fillTrackQcHistos<1>(cutTrack); // fill QC histograms after cuts
-    }
-    rQC.fill(HIST("QC/tracks/hTofHitCheck"), leadingTrack.hasTOF(), subleadingTrack.hasTOF());
-    fillCollisionQcHistos<1>(collision, runIndex); // fill QC histograms after track selections
-
+    
     ROOT::Math::PxPyPzMVector system = reconstructSystem(cutTracksLVs);
     int totalCharge = tracksTotalCharge(cutTracks);
     float mass = system.M();
@@ -1036,21 +1021,54 @@ struct UpcRhoAnalysis {
     float rapidity = system.Rapidity();
     float systemPhi = system.Phi() + o2::constants::math::PI;
 
+    // fill recoTree
+    recoTree(collision.flags(), collision.runNumber(), 
+             collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,             
+             collision.occupancyInTime(), collision.hadronicRate(), 
+             collision.trs(), collision.trofs(), collision.hmpr(),
+             collision.posX(), collision.posY(), collision.posZ(), 
+             collision.totalFT0AmplitudeA(), collision.totalFT0AmplitudeC(), collision.totalFV0AmplitudeA(), collision.totalFDDAmplitudeA(), collision.totalFDDAmplitudeC(),
+             collision.timeFT0A(), collision.timeFT0C(), collision.timeFV0A(), collision.timeFDDA(), collision.timeFDDC(),
+             energyCommonZNA, energyCommonZNC, timeZNA, timeZNC, neutronClass,
+             cutTracks[0].sign(), cutTracks[1].sign(),
+             positivePt, negativePt,
+             positiveEta, negativeEta,
+             positivePhi, negativePhi,
+             cutTracks[0].hasTOF(), cutTracks[1].hasTOF(),
+             cutTracks[0].tpcNSigmaPi(), cutTracks[1].tpcNSigmaPi(),
+             cutTracks[0].tpcNSigmaEl(), cutTracks[1].tpcNSigmaEl(),
+             cutTracks[0].tpcNSigmaKa(), cutTracks[1].tpcNSigmaKa(),
+             cutTracks[0].tpcNSigmaPr(), cutTracks[1].tpcNSigmaPr(),
+             mass, pT, rapidity, systemPhi, phiCharge, phiRandom);
+
+    if (!tracksPassPID(cutTracks)) { // apply PID cut
+      return;
+    }
+    rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPi2DAfterCut"), cutTracks[0].tpcNSigmaPi(), cutTracks[1].tpcNSigmaPi());
+
+    for (const auto& cutTrack : cutTracks) {
+      rQC.fill(HIST("QC/tracks/hSelectionCounter"), 10);
+      rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 10, runIndex);
+      fillTrackQcHistos<1>(cutTrack); // fill QC histograms after cuts
+    }
+    rQC.fill(HIST("QC/tracks/hTofHitCheck"), cutTracks[0].hasTOF(), cutTracks[1].hasTOF());
+    fillCollisionQcHistos<1>(collision, runIndex); // fill QC histograms after track selections
+
     // fill raw histograms according to total charge
     switch (totalCharge) {
       case 0:
-        fillTrack2dHistos<1, 0>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<1, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         rSystem.fill(HIST("system/all/unlike-sign/hRecoSettingVsM"), mass, collision.flags());
         break;
 
       case 2:
-        fillTrack2dHistos<1, 1>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<1, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         break;
 
       case -2:
-        fillTrack2dHistos<1, 2>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<1, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         break;
 
@@ -1070,7 +1088,7 @@ struct UpcRhoAnalysis {
         for (const auto& cutTrack : cutTracks) {
           fillTrackQcHistos<2>(cutTrack);
         }
-        fillTrack2dHistos<2, 0>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<2, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
@@ -1087,7 +1105,7 @@ struct UpcRhoAnalysis {
         break;
 
       case 2:
-        fillTrack2dHistos<2, 1>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<2, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
@@ -1104,7 +1122,7 @@ struct UpcRhoAnalysis {
         break;
 
       case -2:
-        fillTrack2dHistos<2, 2>(leadingPt, subleadingPt, leadingEta, subleadingEta, leadingPhi, subleadingPhi);
+        fillTrack2dHistos<2, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
