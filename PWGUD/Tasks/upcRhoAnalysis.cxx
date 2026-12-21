@@ -422,12 +422,14 @@ struct UpcRhoAnalysis {
       rSystem.addClone("system/selected/AnAn/", "system/selected/XnXn/");
     }
 
-    if (context.mOptions.get<bool>("processMCdata") || context.mOptions.get<bool>("processMCdataWithBCs") || context.mOptions.get<bool>("processMcRecoWithTruth")) {
+    if (context.mOptions.get<bool>("processMCdata") || context.mOptions.get<bool>("processMCdataWithBCs")) {
       // MC
       // collisions
-      rMC.add("MC/collisions/hPosXY", "; vertex #it{x} (cm); vertex #it{y} (cm); counts", kTH2D, {{2000, -0.1, 0.1}, {2000, -0.1, 0.1}});
+      rMC.add("MC/collisions/hLocalBC", "; BC ID; counts", kTH1D, {{o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}});
+      rMC.add("MC/collisions/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{200, -0.1, 0.1}});
+      rMC.add("MC/collisions/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{200, -0.1, 0.1}});
       rMC.add("MC/collisions/hPosZ", "; vertex #it{z} (cm); counts", kTH1D, {{400, -20.0, 20.0}});
-      rMC.add("MC/collisions/hNPions", "; number of pions; counts", kTH1D, {{11, -0.5, 10.5}});
+      rMC.add("MC/collisions/hNPions", "; number of pions; counts", kTH1D, {{9, -0.5, 8.5}});
       // tracks
       rMC.add("MC/tracks/all/hPdgCode", "; pdg code; counts", kTH1D, {{2001, -1000.5, 1000.5}});
       rMC.add("MC/tracks/all/hMotherPdgCode", "; mother pdg code; counts", kTH1D, {{2001, -1000.5, 1000.5}});
@@ -436,15 +438,14 @@ struct UpcRhoAnalysis {
       rMC.add("MC/tracks/all/hPt", "; #it{p}_{T} (GeV/#it{c}); counts", kTH1D, {ptAxis});
       rMC.add("MC/tracks/all/hEta", "; #it{#eta}; counts", kTH1D, {etaAxis});
       rMC.add("MC/tracks/all/hPhi", "; #it{#phi} (rad); counts", kTH1D, {phiAxis});
+      rMC.add("MC/tracks/all/hE", "; #it{E} (GeV); counts", kTH1D, {{150, 0.0, 1.5}});
       rMC.addClone("MC/tracks/all/", "MC/tracks/primaries/");
       rMC.addClone("MC/tracks/all/", "MC/tracks/prodByGen/");
-      rMC.add("MC/tracks/hPt", "; #it{p}_{T leading} (GeV/#it{c}); #it{p}_{T subleading} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
-      rMC.add("MC/tracks/hEta", "; #it{#eta}_{leading}; #it{#eta}_{subleading}; counts", kTH2D, {etaAxis, etaAxis});
-      rMC.add("MC/tracks/hPhi", "; #it{#phi}_{leading} (rad); #it{#phi}_{subleading} (rad); counts", kTH2D, {phiAxis, phiAxis});
-      // resolution
-      rMC.add("MC/resolution/tracks/hPt", "; #it{p}_{T, reco} - #it{p}_{T, true} (GeV/#it{c}); counts", kTH1D, {{200, -1.0, 1.0}});
-      rMC.add("MC/resolution/tracks/hEta", "; #it{#eta}_{reco} - #it{#eta}_{true}; counts", kTH1D, {{200, -0.2, 0.2}});
-      rMC.add("MC/resolution/tracks/hPhi", "; #it{#phi}_{reco} - #it{#phi}_{true} (rad); counts", kTH1D, {{200, -0.2, 0.2}});
+      // 2D tracks
+      rMC.add("MC/tracks/2D/hPt", "; #it{p}_{T positive} (GeV/#it{c}); #it{p}_{T negative} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
+      rMC.add("MC/tracks/2D/hEta", "; #it{#eta}_{positive}; #it{#eta}_{negative}; counts", kTH2D, {etaAxis, etaAxis});
+      rMC.add("MC/tracks/2D/hPhi", "; #it{#phi}_{positive} (rad); #it{#phi}_{negative} (rad); counts", kTH2D, {phiAxis, phiAxis});
+      rMC.add("MC/tracks/2D/hE", "; #it{E}_{positive} (GeV); #it{E}_{negative} (GeV); counts", kTH2D, {{150, 0.0, 1.5}, {150, 0.0, 1.5}});
       // system
       rMC.add("MC/system/hM", "; #it{m} (GeV/#it{c}^{2}); counts", kTH1D, {mAxis});
       rMC.add("MC/system/hPt", "; #it{p}_{T} (GeV/#it{c}); counts", kTH1D, {ptAxis});
@@ -1121,7 +1122,9 @@ struct UpcRhoAnalysis {
   template <typename C, typename T>
   void processMC(C const& mcCollision, T const& mcParticles, const int runNumber)
   {
-    rMC.fill(HIST("MC/collisions/hPosXY"), mcCollision.posX(), mcCollision.posY());
+    rMC.fill(HIST("MC/collisions/hLocalBC"), mcCollision.globalBC() % o2::constants::lhc::LHCMaxBunches);
+    rMC.fill(HIST("MC/collisions/hPosX"), mcCollision.posX());
+    rMC.fill(HIST("MC/collisions/hPosY"), mcCollision.posY());
     rMC.fill(HIST("MC/collisions/hPosZ"), mcCollision.posZ());
 
     std::vector<decltype(mcParticles.begin())> cutMcParticles;
@@ -1134,6 +1137,7 @@ struct UpcRhoAnalysis {
       rMC.fill(HIST("MC/tracks/all/hPt"), pt(mcParticle.px(), mcParticle.py()));
       rMC.fill(HIST("MC/tracks/all/hEta"), eta(mcParticle.px(), mcParticle.py(), mcParticle.pz()));
       rMC.fill(HIST("MC/tracks/all/hPhi"), phi(mcParticle.px(), mcParticle.py()));
+      rMC.fill(HIST("MC/tracks/all/hE"), mcParticle.e());
       if (mcParticle.producedByGenerator()) {
         rMC.fill(HIST("MC/tracks/prodByGen/hPdgCode"), mcParticle.pdgCode());
         rMC.fill(HIST("MC/tracks/prodByGen/hProducedByGenerator"), mcParticle.producedByGenerator());
@@ -1141,6 +1145,7 @@ struct UpcRhoAnalysis {
         rMC.fill(HIST("MC/tracks/prodByGen/hPt"), pt(mcParticle.px(), mcParticle.py()));
         rMC.fill(HIST("MC/tracks/prodByGen/hEta"), eta(mcParticle.px(), mcParticle.py(), mcParticle.pz()));
         rMC.fill(HIST("MC/tracks/prodByGen/hPhi"), phi(mcParticle.px(), mcParticle.py()));
+        rMC.fill(HIST("MC/tracks/prodByGen/hE"), mcParticle.e());
       }
       if (mcParticle.isPhysicalPrimary()) {
         rMC.fill(HIST("MC/tracks/primaries/hPdgCode"), mcParticle.pdgCode());
@@ -1149,6 +1154,7 @@ struct UpcRhoAnalysis {
         rMC.fill(HIST("MC/tracks/primaries/hPt"), pt(mcParticle.px(), mcParticle.py()));
         rMC.fill(HIST("MC/tracks/primaries/hEta"), eta(mcParticle.px(), mcParticle.py(), mcParticle.pz()));
         rMC.fill(HIST("MC/tracks/primaries/hPhi"), phi(mcParticle.px(), mcParticle.py()));
+        rMC.fill(HIST("MC/tracks/primaries/hE"), mcParticle.e());
       }
       if (mcParticle.has_daughters()) {
         rMC.fill(HIST("MC/tracks/all/hMotherPdgCode"), mcParticle.pdgCode());
@@ -1186,11 +1192,10 @@ struct UpcRhoAnalysis {
     float phiRandom = getDeltaPhi(mcParticlesLVs, true);
     float phiCharge = getDeltaPhi(mcParticlesLVs);
 
-    auto leadingPion = momentum(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()) > momentum(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()) ? cutMcParticles[0] : cutMcParticles[1];
-    auto subleadingPion = (leadingPion == cutMcParticles[0]) ? cutMcParticles[1] : cutMcParticles[0];
-    rMC.fill(HIST("MC/tracks/hPt"), pt(leadingPion.px(), leadingPion.py()), pt(subleadingPion.px(), subleadingPion.py()));
-    rMC.fill(HIST("MC/tracks/hEta"), eta(leadingPion.px(), leadingPion.py(), leadingPion.pz()), eta(subleadingPion.px(), subleadingPion.py(), subleadingPion.pz()));
-    rMC.fill(HIST("MC/tracks/hPhi"), phi(leadingPion.px(), leadingPion.py()), phi(subleadingPion.px(), subleadingPion.py()));
+    rMC.fill(HIST("MC/tracks/2D/hPt"), pt(cutMcParticles[0].px(), cutMcParticles[0].py()), pt(cutMcParticles[1].px(), cutMcParticles[1].py()));
+    rMC.fill(HIST("MC/tracks/2D/hEta"), eta(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()), eta(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()));
+    rMC.fill(HIST("MC/tracks/2D/hPhi"), phi(cutMcParticles[0].px(), cutMcParticles[0].py()), phi(cutMcParticles[1].px(), cutMcParticles[1].py()));
+    rMC.fill(HIST("MC/tracks/2D/hE"), cutMcParticles[0].e(), cutMcParticles[1].e());
 
     rMC.fill(HIST("MC/system/hM"), mass);
     rMC.fill(HIST("MC/system/hPt"), pT);
