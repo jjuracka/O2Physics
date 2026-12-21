@@ -251,6 +251,8 @@ struct UpcRhoAnalysis {
   Produces<o2::aod::GenTree> genTree;
   Produces<o2::aod::ResolutionTree> resolutionTree;
 
+  Preslice<FullUdTracksWithMcLabels> perUdCollision = o2::aod::udtrack::udCollisionId;
+
   SGSelector sgSelector;
 
   int nExpectedPions = 2; // only study dipion final states
@@ -316,7 +318,7 @@ struct UpcRhoAnalysis {
 
   void init(o2::framework::InitContext& context)
   {
-    if (context.mOptions.get<bool>("processSGdata") || context.mOptions.get<bool>("processDGdata") || context.mOptions.get<bool>("processMcRecoWithTruth")) {
+    if (context.mOptions.get<bool>("processSGdata") || context.mOptions.get<bool>("processDGdata")) {
       // QA
       // collisions
       rQC.add("QC/collisions/all/hPosXY", "; vertex #it{x} (cm); vertex #it{y} (cm); counts", kTH2D, {{500, 0.25, 0.25}, {500, 0.25, 0.25}});
@@ -1327,133 +1329,182 @@ struct UpcRhoAnalysis {
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processMCdataWithBCs, "analyse MC data with BCs (only with on-the-fly skimming)", false);
 
-  void processResolution(soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDMcCollsLabels>::iterator const& collision, soa::Join<aod::UDTracks, aod::UDTracksExtra, aod::UDTracksDCA, aod::UDTracksPID, aod::UDTracksFlags, aod::UDMcTrackLabels> const& tracks, aod::UDMcCollisions const&, aod::UDMcParticles const&)
+  void processResolution(aod::UDMcCollisions::iterator const& mcCollision, soa::SmallGroups<FullUdSgCollisionsWithMcLabels>& collisions,
+                         FullUdTracksWithMcLabels const& tracks, aod::UDMcParticles const& mcParticles)
   {
-    rResolution.fill(HIST("MC/resolution/collisions/hMatch"), 0);
-    if (!collision.has_udMcCollision()) {
-      return;
-    }
-    rResolution.fill(HIST("MC/resolution/collisions/hMatch"), 1);
-    auto mcCollision = collision.udMcCollision();
-    rResolution.fill(HIST("MC/resolution/collisions/hPosX"), collision.posX() - mcCollision.posX());
-    rResolution.fill(HIST("MC/resolution/collisions/hPosY"), collision.posY() - mcCollision.posY());
-    rResolution.fill(HIST("MC/resolution/collisions/hPosZ"), collision.posZ() - mcCollision.posZ());
+    // initialise variables with dummy values in case the event is not reconstructed
+    bool isGenInAxE = true, isRecoInAxE = true;
 
-    std::vector<decltype(tracks.begin().udMcParticle())> trueTracks;
-    std::vector<decltype(tracks.begin())> recoTracks;
-    std::vector<ROOT::Math::PxPyPzMVector> truePionLVs, recoPionLVs;
+    uint64_t genGlobalBC = 0;
+    uint genLocalBC = 9999;
 
-    for (const auto& track : tracks) {
-      rResolution.fill(HIST("MC/resolution/tracks/hMatch"), 0);
-      if (!track.has_udMcParticle()) {
+    float genPosX = -999.0, genPosY = -999.0, genPosZ = -999.0;
+
+    uint recoRunNumber = 0;
+    uint64_t recoGlobalBC = 0;
+    uint recoLocalBC = 9999;
+
+    float recoPosX = -999.0, recoPosY = -999.0, recoPosZ = -999.0;
+
+    int genTrackOnePDG = -999, genTrackTwoPDG = -999;
+    float genTrackOnePt = -999.0, genTrackTwoPt = -999.0, genTrackOneEta = -999.0, genTrackTwoEta = -999.0, genTrackOnePhi = -999.0, genTrackTwoPhi = -999.0;
+
+    float genSystemM = -999.0, genSystemPt = -999.0, genSystemRapidity = -999.0, genSystemPhi = -999.0, genDeltaPhi = -999.0;
+
+    int recoTrackOneCharge = -999, recoTrackTwoCharge = -999;
+    float recoTrackOnePt = -999.0, recoTrackTwoPt = -999.0, recoTrackOneEta = -999.0, recoTrackTwoEta = -999.0, recoTrackOnePhi = -999.0, recoTrackTwoPhi = -999.0;
+    bool recoTrackOneHasTOF = false, recoTrackTwoHasTOF = false;
+
+    float recoSystemM = -999.0, recoSystemPt = -999.0, recoSystemRapidity = -999.0, recoSystemPhi = -999.0, recoDeltaPhi = -999.0;
+
+    // begin with McCollision and McParticles to fill the generated variables
+    genGlobalBC = mcCollision.globalBC();
+    genLocalBC = genGlobalBC % o2::constants::lhc::LHCMaxBunches;
+
+    genPosX = mcCollision.posX();
+    genPosY = mcCollision.posY();
+    genPosZ = mcCollision.posZ();
+
+    std::vector<decltype(mcParticles.begin())> cutMcParticles;
+    cutMcParticles.reserve(mcParticles.size());
+    for (const auto& mcParticle : mcParticles) {
+      if (!mcParticle.isPhysicalPrimary()) { // PDG code check only as a safeguard, only pions should be primaries
         continue;
       }
-      rResolution.fill(HIST("MC/resolution/tracks/hMatch"), 1);
-      auto mcParticle = track.udMcParticle();
-      if (std::abs(mcParticle.pdgCode()) != kPiPlus && !mcParticle.isPhysicalPrimary()) {
-        continue;
+      cutMcParticles.push_back(mcParticle);
+    }
+
+    // some safeguards
+    if (static_cast<int>(cutMcParticles.size()) != nExpectedPions || tracksTotalChargeMC(cutMcParticles) != 0) {
+      return; // invalid event, skip to next MCCollision
+    }
+
+    // shuffle the vector to make sure the positive pion is always the first element
+    if (cutMcParticles[0].pdgCode() < 0) {
+      std::swap(cutMcParticles[0], cutMcParticles[1]);
+    }
+
+    // store global indices of the two pions for later matching with reconstructed tracks
+    int64_t genTrackOneGlobalIndex = cutMcParticles[0].globalIndex();
+    int64_t genTrackTwoGlobalIndex = cutMcParticles[1].globalIndex();
+
+    // re-fill the generated kinematic variables for the two pions
+    genTrackOnePDG = cutMcParticles[0].pdgCode();
+    genTrackTwoPDG = cutMcParticles[1].pdgCode();
+    genTrackOnePt = pt(cutMcParticles[0].px(), cutMcParticles[0].py());
+    genTrackTwoPt = pt(cutMcParticles[1].px(), cutMcParticles[1].py());
+    genTrackOneEta = eta(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz());
+    genTrackTwoEta = eta(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz());
+    genTrackOnePhi = phi(cutMcParticles[0].px(), cutMcParticles[0].py());
+    genTrackTwoPhi = phi(cutMcParticles[1].px(), cutMcParticles[1].py());
+
+    ROOT::Math::PxPyPzMVector genPiPos(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz(), o2::constants::physics::MassPionCharged);
+    ROOT::Math::PxPyPzMVector genPiNeg(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz(), o2::constants::physics::MassPionCharged);
+
+    // reconstruct the mother partice and check its kinematic variables
+    ROOT::Math::PxPyPzMVector genSystem = reconstructSystem({genPiPos, genPiNeg});
+    genSystemM = genSystem.M();
+    genSystemPt = genSystem.Pt();
+    genSystemRapidity = genSystem.Rapidity();
+    genSystemPhi = genSystem.Phi() + o2::constants::math::PI;
+    genDeltaPhi = getDeltaPhi({genPiPos, genPiNeg});
+
+    if (!systemPassesCuts(genSystem)) {
+      isGenInAxE = false; // generated system outside of acceptance
+    }
+
+    rResolution.fill(HIST("MC/resolution/collisions/hMatch"), collisions.size());
+    if (collisions.size() != 1) {
+      isRecoInAxE = false; // McCollision should be reconstructed in exactly one Collision, otherwise the event is invalid
+    } else {
+      // access the collision and tracks from the reconstructed event
+      for (const auto& collision : collisions) {
+
+        recoRunNumber = collision.runNumber();
+        recoGlobalBC = collision.globalBC();
+        recoLocalBC = recoGlobalBC % o2::constants::lhc::LHCMaxBunches;
+
+        recoPosX = collision.posX();
+        recoPosY = collision.posY();
+        recoPosZ = collision.posZ();
+
+        if (!collisionPassesCuts(collision, -1)) { // apply collision cuts
+          isRecoInAxE = false;
+          break;
+        }
+
+        auto groupedTracks = tracks.sliceBy(perUdCollision, collision.globalIndex());
+        std::vector<decltype(groupedTracks.begin())> cutTracks; // store selected tracks
+        cutTracks.reserve(groupedTracks.size());
+        int tofHitCounter = 0;
+        for (const auto& track : groupedTracks) {
+          if (!trackPassesCuts(track, -1, tofHitCounter)) { // apply track cuts
+            continue;
+          }
+          cutTracks.push_back(track);
+        }
+        // sanity check
+        if (static_cast<int>(cutTracks.size()) != nExpectedPions || tracksTotalCharge(cutTracks) != 0 || (!cutTracks[0].has_udMcParticle() || !cutTracks[1].has_udMcParticle())) {
+          isRecoInAxE = false; // invalid event
+          break;
+        }
+
+        if (requireTofHits && tofHitCounter < tracksMinTofHitsCut) { // require at least one track with TOF hit
+          isRecoInAxE = false;
+          break;
+        }
+        if (applyPid && !tracksPassPID(cutTracks)) {
+          isRecoInAxE = false;
+          break;
+        }
+
+        if (cutTracks[0].sign() < 0) {
+          std::swap(cutTracks[0], cutTracks[1]); // this assumes that charge gets reconstructed correctly, which seems to be the case
+        }
+
+        recoTrackOneCharge = cutTracks[0].sign();
+        recoTrackTwoCharge = cutTracks[1].sign();
+        recoTrackOnePt = pt(cutTracks[0].px(), cutTracks[0].py());
+        recoTrackTwoPt = pt(cutTracks[1].px(), cutTracks[1].py());
+        recoTrackOneEta = eta(cutTracks[0].px(), cutTracks[0].py(), cutTracks[0].pz());
+        recoTrackTwoEta = eta(cutTracks[1].px(), cutTracks[1].py(), cutTracks[1].pz());
+        recoTrackOnePhi = phi(cutTracks[0].px(), cutTracks[0].py());
+        recoTrackTwoPhi = phi(cutTracks[1].px(), cutTracks[1].py());
+        recoTrackOneHasTOF = cutTracks[0].hasTOF();
+        recoTrackTwoHasTOF = cutTracks[1].hasTOF();
+
+        ROOT::Math::PxPyPzMVector recoPiPos(cutTracks[0].px(), cutTracks[0].py(), cutTracks[0].pz(), o2::constants::physics::MassPionCharged);
+        ROOT::Math::PxPyPzMVector recoPiNeg(cutTracks[1].px(), cutTracks[1].py(), cutTracks[1].pz(), o2::constants::physics::MassPionCharged);
+        ROOT::Math::PxPyPzMVector recoSystem = reconstructSystem({recoPiPos, recoPiNeg});
+
+        recoSystemM = recoSystem.M();
+        recoSystemPt = recoSystem.Pt();
+        recoSystemRapidity = recoSystem.Rapidity();
+        recoSystemPhi = recoSystem.Phi() + o2::constants::math::PI;
+        recoDeltaPhi = getDeltaPhi({recoPiPos, recoPiNeg});
+
+        if (!systemPassesCuts(recoSystem)) {
+          isRecoInAxE = false;
+          break;
+        }
+        if (cutTracks[0].udMcParticle().globalIndex() != genTrackOneGlobalIndex || cutTracks[1].udMcParticle().globalIndex() != genTrackTwoGlobalIndex) {
+          isRecoInAxE = false;
+          break;
+        }
       }
-      rResolution.fill(HIST("MC/resolution/tracks/hPt"), 1.0 / pt(track.px(), track.py()) - 1.0 / pt(mcParticle.px(), mcParticle.py()));
-      rResolution.fill(HIST("MC/resolution/tracks/hEta"), eta(track.px(), track.py(), track.pz()) - eta(mcParticle.px(), mcParticle.py(), mcParticle.pz()));
-      rResolution.fill(HIST("MC/resolution/tracks/hPhi"), phi(track.px(), track.py()) - phi(mcParticle.px(), mcParticle.py()));
-      truePionLVs.push_back(ROOT::Math::PxPyPzMVector(mcParticle.px(), mcParticle.py(), mcParticle.pz(), o2::constants::physics::MassPionCharged));
-      trueTracks.push_back(mcParticle);
-      recoPionLVs.push_back(ROOT::Math::PxPyPzMVector(track.px(), track.py(), track.pz(), o2::constants::physics::MassPionCharged));
-      recoTracks.push_back(track);
     }
 
-    if (static_cast<int>(truePionLVs.size()) != nExpectedPions || static_cast<int>(recoPionLVs.size()) != nExpectedPions) {
-      return;
-    }
-
-    ROOT::Math::PxPyPzMVector trueSystem = reconstructSystem(truePionLVs);
-    const float trueDeltaPhi = getPhiChargeMC(trueTracks, truePionLVs);
-    ROOT::Math::PxPyPzMVector recoSystem = reconstructSystem(recoPionLVs);
-    const float recoDeltaPhi = getPhiCharge(recoTracks, recoPionLVs);
-
-    rResolution.fill(HIST("MC/resolution/system/1D/hM"), recoSystem.M() - trueSystem.M());
-    rResolution.fill(HIST("MC/resolution/system/2D/hMVsM"), trueSystem.M(), recoSystem.M());
-    rResolution.fill(HIST("MC/resolution/system/1D/hPt"), 1.0 / recoSystem.Pt() - 1.0 / trueSystem.Pt());
-    rResolution.fill(HIST("MC/resolution/system/2D/hPtVsPt"), trueSystem.Pt(), recoSystem.Pt());
-    rResolution.fill(HIST("MC/resolution/system/1D/hY"), recoSystem.Rapidity() - trueSystem.Rapidity());
-    rResolution.fill(HIST("MC/resolution/system/2D/hYVsY"), trueSystem.Rapidity(), recoSystem.Rapidity());
-    rResolution.fill(HIST("MC/resolution/system/1D/hPhi"), phi(recoSystem.Px(), recoSystem.Py()) - phi(trueSystem.Px(), trueSystem.Py()));
-    rResolution.fill(HIST("MC/resolution/system/2D/hPhiVsPhi"), phi(trueSystem.Px(), trueSystem.Py()), phi(recoSystem.Px(), recoSystem.Py()));
-    rResolution.fill(HIST("MC/resolution/system/1D/hDeltaPhi"), recoDeltaPhi - trueDeltaPhi);
-    rResolution.fill(HIST("MC/resolution/system/2D/hDeltaPhiVsDeltaPhi"), trueDeltaPhi, recoDeltaPhi);
-
-    auto leadingTruePion = momentum(trueTracks[0].px(), trueTracks[0].py(), trueTracks[0].pz()) > momentum(trueTracks[1].px(), trueTracks[1].py(), trueTracks[1].pz()) ? trueTracks[0] : trueTracks[1];
-    auto subleadingTruePion = (leadingTruePion == trueTracks[0]) ? trueTracks[1] : trueTracks[0];
-    auto leadingRecoPion = momentum(recoTracks[0].px(), recoTracks[0].py(), recoTracks[0].pz()) > momentum(recoTracks[1].px(), recoTracks[1].py(), recoTracks[1].pz()) ? recoTracks[0] : recoTracks[1];
-    auto subleadingRecoPion = (leadingRecoPion == recoTracks[0]) ? recoTracks[1] : recoTracks[0];
-
-    resolutionTree(mcCollision.globalBC(), mcCollision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-                   collision.runNumber(),
-                   collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-                   mcCollision.posX(), mcCollision.posY(), mcCollision.posZ(),
-                   collision.posX(), collision.posY(), collision.posZ(),
-                   collision.totalFT0AmplitudeA(), collision.totalFT0AmplitudeC(), collision.totalFV0AmplitudeA(), collision.totalFDDAmplitudeA(), collision.totalFDDAmplitudeC(),
-                   collision.timeFT0A(), collision.timeFT0C(), collision.timeFV0A(), collision.timeFDDA(), collision.timeFDDC(),
-                   leadingTruePion.pdgCode() / std::abs(leadingTruePion.pdgCode()), pt(leadingTruePion.px(), leadingTruePion.py()), eta(leadingTruePion.px(), leadingTruePion.py(), leadingTruePion.pz()), phi(leadingTruePion.px(), leadingTruePion.py()),
-                   pt(leadingRecoPion.px(), leadingRecoPion.py()), eta(leadingRecoPion.px(), leadingRecoPion.py(), leadingRecoPion.pz()), phi(leadingRecoPion.px(), leadingRecoPion.py()), leadingRecoPion.hasTOF(),
-                   subleadingTruePion.pdgCode() / std::abs(subleadingTruePion.pdgCode()), pt(subleadingTruePion.px(), subleadingTruePion.py()), eta(subleadingTruePion.px(), subleadingTruePion.py(), subleadingTruePion.pz()), phi(subleadingTruePion.px(), subleadingTruePion.py()),
-                   pt(subleadingRecoPion.px(), subleadingRecoPion.py()), eta(subleadingRecoPion.px(), subleadingRecoPion.py(), subleadingRecoPion.pz()), phi(subleadingRecoPion.px(), subleadingRecoPion.py()), subleadingRecoPion.hasTOF());
+    resolutionTree(isGenInAxE, isRecoInAxE,
+                   genGlobalBC, genLocalBC,
+                   genPosX, genPosY, genPosZ,
+                   genTrackOnePDG, genTrackTwoPDG, genTrackOnePt, genTrackTwoPt, genTrackOneEta, genTrackTwoEta, genTrackOnePhi, genTrackTwoPhi,
+                   genSystemM, genSystemPt, genSystemRapidity, genSystemPhi, genDeltaPhi,
+                   recoRunNumber, recoGlobalBC, recoLocalBC,
+                   recoPosX, recoPosY, recoPosZ,
+                   recoTrackOneCharge, recoTrackTwoCharge, recoTrackOnePt, recoTrackTwoPt, recoTrackOneEta, recoTrackTwoEta, recoTrackOnePhi, recoTrackTwoPhi, recoTrackOneHasTOF, recoTrackTwoHasTOF,
+                   recoSystemM, recoSystemPt, recoSystemRapidity, recoSystemPhi, recoDeltaPhi);
   }
   PROCESS_SWITCH(UpcRhoAnalysis, processResolution, "check resolution of kinematic variables", false);
-
-  void processMcRecoWithTruth(soa::Join<aod::UDCollisions, aod::UDCollisionsSels, aod::UDCollisionSelExtras, aod::UDZdcsReduced, aod::SGCollisions, aod::UDMcCollsLabels>::iterator const& collision, soa::Join<aod::UDTracks, aod::UDTracksExtra, aod::UDTracksDCA, aod::UDTracksPID, aod::UDTracksFlags, aod::UDMcTrackLabels> const& tracks, aod::UDMcCollisions const&, aod::UDMcParticles const&)
-  {
-    // basically just runs the analysis as for normal data but also accesses the MC truth information for the tracks and collisions
-    auto mcCollision = collision.udMcCollision();
-    const int runIndex = -1; // we don't care here
-    if (cutGapSide && collision.gapSide() != gapSide) {
-      return;
-    }
-    if (!collisionPassesCuts(collision, runIndex)) { // apply collision cuts
-      return;
-    }
-    std::vector<decltype(tracks.begin())> recoTracks; // store selected tracks
-    std::vector<decltype(tracks.begin().udMcParticle())> trueTracks;
-    int tofHitCounter = 0;
-    for (const auto& track : tracks) {
-      fillTrackQcHistos<0>(track); // fill QC histograms before cuts
-
-      if (!trackPassesCuts(track, runIndex, tofHitCounter)) { // apply track cuts
-        continue;
-      }
-      recoTracks.push_back(track);
-      if (track.has_udMcParticle()) {
-        trueTracks.push_back(track.udMcParticle());
-      }
-    }
-    if (requireTofHits && tofHitCounter < tracksMinTofHitsCut) { // require at least one track with TOF hit
-      return;
-    }
-    if (static_cast<int>(recoTracks.size()) != nExpectedPions || static_cast<int>(trueTracks.size()) != nExpectedPions) { // further consider only two pion systems
-      return;
-    }
-    if (applyPid && !tracksPassPID(recoTracks)) { // apply PID cut before creating derived data if desired
-      return;
-    }
-
-    auto leadingTruePion = momentum(trueTracks[0].px(), trueTracks[0].py(), trueTracks[0].pz()) > momentum(trueTracks[1].px(), trueTracks[1].py(), trueTracks[1].pz()) ? trueTracks[0] : trueTracks[1];
-    auto subleadingTruePion = (leadingTruePion == trueTracks[0]) ? trueTracks[1] : trueTracks[0];
-    auto leadingRecoPion = momentum(recoTracks[0].px(), recoTracks[0].py(), recoTracks[0].pz()) > momentum(recoTracks[1].px(), recoTracks[1].py(), recoTracks[1].pz()) ? recoTracks[0] : recoTracks[1];
-    auto subleadingRecoPion = (leadingRecoPion == recoTracks[0]) ? recoTracks[1] : recoTracks[0];
-
-    resolutionTree(mcCollision.globalBC(), mcCollision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-                   collision.runNumber(),
-                   collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-                   mcCollision.posX(), mcCollision.posY(), mcCollision.posZ(),
-                   collision.posX(), collision.posY(), collision.posZ(),
-                   collision.totalFT0AmplitudeA(), collision.totalFT0AmplitudeC(), collision.totalFV0AmplitudeA(), collision.totalFDDAmplitudeA(), collision.totalFDDAmplitudeC(),
-                   collision.timeFT0A(), collision.timeFT0C(), collision.timeFV0A(), collision.timeFDDA(), collision.timeFDDC(),
-                   leadingTruePion.pdgCode() / std::abs(leadingTruePion.pdgCode()), pt(leadingTruePion.px(), leadingTruePion.py()), eta(leadingTruePion.px(), leadingTruePion.py(), leadingTruePion.pz()), phi(leadingTruePion.px(), leadingTruePion.py()),
-                   pt(leadingRecoPion.px(), leadingRecoPion.py()), eta(leadingRecoPion.px(), leadingRecoPion.py(), leadingRecoPion.pz()), phi(leadingRecoPion.px(), leadingRecoPion.py()), leadingRecoPion.hasTOF(),
-                   subleadingTruePion.pdgCode() / std::abs(subleadingTruePion.pdgCode()), pt(subleadingTruePion.px(), subleadingTruePion.py()), eta(subleadingTruePion.px(), subleadingTruePion.py(), subleadingTruePion.pz()), phi(subleadingTruePion.px(), subleadingTruePion.py()),
-                   pt(subleadingRecoPion.px(), subleadingRecoPion.py()), eta(subleadingRecoPion.px(), subleadingRecoPion.py(), subleadingRecoPion.pz()), phi(subleadingRecoPion.px(), subleadingRecoPion.py()), subleadingRecoPion.hasTOF());
-  }
-  PROCESS_SWITCH(UpcRhoAnalysis, processMcRecoWithTruth, "process MC reco with access to MC truth", false);
 };
 
 WorkflowSpec defineDataProcessing(ConfigContext const& cfgc)
