@@ -124,9 +124,9 @@ DECLARE_SOA_COLUMN(RecoDeltaPhiCharge, recoDeltaPhiCharge, float);
 DECLARE_SOA_COLUMN(RecoDeltaPhiRandom, recoDeltaPhiRandom, float);
 } // namespace reco_tree
 DECLARE_SOA_TABLE(RecoTree, "AOD", "RECOTREE",
-                  reco_tree::RecoSetting, reco_tree::RecoRunNumber, 
+                  reco_tree::RecoSetting, reco_tree::RecoRunNumber,
                   reco_tree::RecoGlobalBC, reco_tree::RecoLocalBC,
-                  reco_tree::OccupancyInTime, reco_tree::HadronicRate, 
+                  reco_tree::OccupancyInTime, reco_tree::HadronicRate,
                   reco_tree::KNoCollInTimeRangeStandard, reco_tree::KNoCollInRofStandard, reco_tree::KNoHighMultCollInPrevRof,
                   reco_tree::RecoPosX, reco_tree::RecoPosY, reco_tree::RecoPosZ,
                   reco_tree::TotalFT0AmplitudeA, reco_tree::TotalFT0AmplitudeC, reco_tree::TotalFV0AmplitudeA, reco_tree::TotalFDDAmplitudeA, reco_tree::TotalFDDAmplitudeC,
@@ -176,60 +176,74 @@ DECLARE_SOA_TABLE(GenTree, "AOD", "GENTREE",
 
 namespace resolution_tree
 {
-// misc event info
+// reconstruction status
+DECLARE_SOA_COLUMN(IsGenInAxE, isGenInAxE, bool);
+DECLARE_SOA_COLUMN(IsRecoInAxE, isRecoInAxE, bool);
+// gen event info
 DECLARE_SOA_COLUMN(GenGlobalBC, genGlobalBC, uint64_t);
-DECLARE_SOA_COLUMN(GenLocalBC, genLocalBC, int);
-DECLARE_SOA_COLUMN(RecoRunNumber, recoRunNumber, int);
-DECLARE_SOA_COLUMN(RecoGlobalBC, recoGlobalBC, uint64_t);
-DECLARE_SOA_COLUMN(RecoLocalBC, recoLocalBC, int);
-// vertex info
+DECLARE_SOA_COLUMN(GenLocalBC, genLocalBC, uint);
+// gen vertex info
 DECLARE_SOA_COLUMN(GenPosX, genPosX, float);
 DECLARE_SOA_COLUMN(GenPosY, genPosY, float);
 DECLARE_SOA_COLUMN(GenPosZ, genPosZ, float);
+// gen track info
+DECLARE_SOA_COLUMN(GenTrackOnePDG, genTrackOnePDG, int);
+DECLARE_SOA_COLUMN(GenTrackTwoPDG, genTrackTwoPDG, int);
+DECLARE_SOA_COLUMN(GenTrackOnePt, genTrackOnePt, float);
+DECLARE_SOA_COLUMN(GenTrackTwoPt, genTrackTwoPt, float);
+DECLARE_SOA_COLUMN(GenTrackOneEta, genTrackOneEta, float);
+DECLARE_SOA_COLUMN(GenTrackTwoEta, genTrackTwoEta, float);
+DECLARE_SOA_COLUMN(GenTrackOnePhi, genTrackOnePhi, float);
+DECLARE_SOA_COLUMN(GenTrackTwoPhi, genTrackTwoPhi, float);
+// gen system info
+DECLARE_SOA_COLUMN(GenSystemM, genSystemM, double);
+DECLARE_SOA_COLUMN(GenSystemPt, genSystemPt, double);
+DECLARE_SOA_COLUMN(GenSystemY, genSystemY, double);
+DECLARE_SOA_COLUMN(GenSystemPhi, genSystemPhi, double);
+DECLARE_SOA_COLUMN(GenDeltaPhi, genDeltaPhi, double);
+// reco event info
+DECLARE_SOA_COLUMN(RecoRunNumber, recoRunNumber, uint);
+DECLARE_SOA_COLUMN(RecoGlobalBC, recoGlobalBC, uint64_t);
+DECLARE_SOA_COLUMN(RecoLocalBC, recoLocalBC, uint);
+// reco vertex info
 DECLARE_SOA_COLUMN(RecoPosX, recoPosX, float);
 DECLARE_SOA_COLUMN(RecoPosY, recoPosY, float);
 DECLARE_SOA_COLUMN(RecoPosZ, recoPosZ, float);
-// FIT info
-DECLARE_SOA_COLUMN(TotalFT0AmplitudeA, totalFT0AmplitudeA, float);
-DECLARE_SOA_COLUMN(TotalFT0AmplitudeC, totalFT0AmplitudeC, float);
-DECLARE_SOA_COLUMN(TotalFV0AmplitudeA, totalFV0AmplitudeA, float);
-DECLARE_SOA_COLUMN(TotalFDDAmplitudeA, totalFDDAmplitudeA, float);
-DECLARE_SOA_COLUMN(TotalFDDAmplitudeC, totalFDDAmplitudeC, float);
-DECLARE_SOA_COLUMN(TimeFT0A, timeFT0A, float);
-DECLARE_SOA_COLUMN(TimeFT0C, timeFT0C, float);
-DECLARE_SOA_COLUMN(TimeFV0A, timeFV0A, float);
-DECLARE_SOA_COLUMN(TimeFDDA, timeFDDA, float);
-DECLARE_SOA_COLUMN(TimeFDDC, timeFDDC, float);
-// track info
-DECLARE_SOA_COLUMN(LeadingSign, leadingSign, int);
-DECLARE_SOA_COLUMN(LeadingGenPt, leadingGenPt, float);
-DECLARE_SOA_COLUMN(LeadingGenEta, leadingGenEta, float);
-DECLARE_SOA_COLUMN(LeadingGenPhi, leadingGenPhi, float);
-DECLARE_SOA_COLUMN(LeadingRecoPt, leadingRecoPt, float);
-DECLARE_SOA_COLUMN(LeadingRecoEta, leadingRecoEta, float);
-DECLARE_SOA_COLUMN(LeadingRecoPhi, leadingRecoPhi, float);
-DECLARE_SOA_COLUMN(LeadingRecoTofHit, leadingRecoTofHit, int);
-DECLARE_SOA_COLUMN(SubleadingSign, subleadingSign, int);
-DECLARE_SOA_COLUMN(SubleadingGenPt, subleadingGenPt, float);
-DECLARE_SOA_COLUMN(SubleadingGenEta, subleadingGenEta, float);
-DECLARE_SOA_COLUMN(SubleadingGenPhi, subleadingGenPhi, float);
-DECLARE_SOA_COLUMN(SubleadingRecoPt, subleadingRecoPt, float);
-DECLARE_SOA_COLUMN(SubleadingRecoEta, subleadingRecoEta, float);
-DECLARE_SOA_COLUMN(SubleadingRecoPhi, subleadingRecoPhi, float);
-DECLARE_SOA_COLUMN(SubleadingRecoTofHit, subleadingRecoTofHit, int);
+// reco track info
+DECLARE_SOA_COLUMN(RecoTrackOneCharge, recoTrackOneCharge, int);
+DECLARE_SOA_COLUMN(RecoTrackTwoCharge, recoTrackTwoCharge, int);
+DECLARE_SOA_COLUMN(RecoTrackOnePt, recoTrackOnePt, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPt, recoTrackTwoPt, float);
+DECLARE_SOA_COLUMN(RecoTrackOneEta, recoTrackOneEta, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoEta, recoTrackTwoEta, float);
+DECLARE_SOA_COLUMN(RecoTrackOnePhi, recoTrackOnePhi, float);
+DECLARE_SOA_COLUMN(RecoTrackTwoPhi, recoTrackTwoPhi, float);
+DECLARE_SOA_COLUMN(RecoTrackOneHasTOF, recoTrackOneHasTOF, bool);
+DECLARE_SOA_COLUMN(RecoTrackTwoHasTOF, recoTrackTwoHasTOF, bool);
+// reco system info
+DECLARE_SOA_COLUMN(RecoSystemM, recoSystemM, float);
+DECLARE_SOA_COLUMN(RecoSystemPt, recoSystemPt, float);
+DECLARE_SOA_COLUMN(RecoSystemY, recoSystemY, float);
+DECLARE_SOA_COLUMN(RecoSystemPhi, recoSystemPhi, float);
+DECLARE_SOA_COLUMN(RecoDeltaPhi, recoDeltaPhi, float);
 } // namespace resolution_tree
 DECLARE_SOA_TABLE(ResolutionTree, "AOD", "RESOLUTIONTREE",
+                  resolution_tree::IsGenInAxE, resolution_tree::IsRecoInAxE,
                   resolution_tree::GenGlobalBC, resolution_tree::GenLocalBC,
-                  resolution_tree::RecoRunNumber,
-                  resolution_tree::RecoGlobalBC, resolution_tree::RecoLocalBC,
                   resolution_tree::GenPosX, resolution_tree::GenPosY, resolution_tree::GenPosZ,
+                  resolution_tree::GenTrackOnePDG, resolution_tree::GenTrackTwoPDG,
+                  resolution_tree::GenTrackOnePt, resolution_tree::GenTrackTwoPt,
+                  resolution_tree::GenTrackOneEta, resolution_tree::GenTrackTwoEta,
+                  resolution_tree::GenTrackOnePhi, resolution_tree::GenTrackTwoPhi,
+                  resolution_tree::GenSystemM, resolution_tree::GenSystemPt, resolution_tree::GenSystemY, resolution_tree::GenSystemPhi, resolution_tree::GenDeltaPhi,
+                  resolution_tree::RecoRunNumber, resolution_tree::RecoGlobalBC, resolution_tree::RecoLocalBC,
                   resolution_tree::RecoPosX, resolution_tree::RecoPosY, resolution_tree::RecoPosZ,
-                  resolution_tree::TotalFT0AmplitudeA, resolution_tree::TotalFT0AmplitudeC, resolution_tree::TotalFV0AmplitudeA, resolution_tree::TotalFDDAmplitudeA, resolution_tree::TotalFDDAmplitudeC,
-                  resolution_tree::TimeFT0A, resolution_tree::TimeFT0C, resolution_tree::TimeFV0A, resolution_tree::TimeFDDA, resolution_tree::TimeFDDC,
-                  resolution_tree::LeadingSign, resolution_tree::LeadingGenPt, resolution_tree::LeadingGenEta, resolution_tree::LeadingGenPhi,
-                  resolution_tree::LeadingRecoPt, resolution_tree::LeadingRecoEta, resolution_tree::LeadingRecoPhi, resolution_tree::LeadingRecoTofHit,
-                  resolution_tree::SubleadingSign, resolution_tree::SubleadingGenPt, resolution_tree::SubleadingGenEta, resolution_tree::SubleadingGenPhi,
-                  resolution_tree::SubleadingRecoPt, resolution_tree::SubleadingRecoEta, resolution_tree::SubleadingRecoPhi, resolution_tree::SubleadingRecoTofHit);
+                  resolution_tree::RecoTrackOneCharge, resolution_tree::RecoTrackTwoCharge,
+                  resolution_tree::RecoTrackOnePt, resolution_tree::RecoTrackTwoPt,
+                  resolution_tree::RecoTrackOneEta, resolution_tree::RecoTrackTwoEta,
+                  resolution_tree::RecoTrackOnePhi, resolution_tree::RecoTrackTwoPhi,
+                  resolution_tree::RecoTrackOneHasTOF, resolution_tree::RecoTrackTwoHasTOF,
+                  resolution_tree::RecoSystemM, resolution_tree::RecoSystemPt, resolution_tree::RecoSystemY, resolution_tree::RecoSystemPhi, resolution_tree::RecoDeltaPhi);
 } // namespace o2::aod
 
 struct UpcRhoAnalysis {
@@ -1013,7 +1027,7 @@ struct UpcRhoAnalysis {
     if (applyPid && !tracksPassPID(cutTracks)) { // apply PID cut before creating derived data if desired
       return;
     }
-    
+
     ROOT::Math::PxPyPzMVector system = reconstructSystem(cutTracksLVs);
     int totalCharge = tracksTotalCharge(cutTracks);
     float mass = system.M();
@@ -1022,11 +1036,11 @@ struct UpcRhoAnalysis {
     float systemPhi = system.Phi() + o2::constants::math::PI;
 
     // fill recoTree
-    recoTree(collision.flags(), collision.runNumber(), 
-             collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,             
-             collision.occupancyInTime(), collision.hadronicRate(), 
+    recoTree(collision.flags(), collision.runNumber(),
+             collision.globalBC(), collision.globalBC() % o2::constants::lhc::LHCMaxBunches,
+             collision.occupancyInTime(), collision.hadronicRate(),
              collision.trs(), collision.trofs(), collision.hmpr(),
-             collision.posX(), collision.posY(), collision.posZ(), 
+             collision.posX(), collision.posY(), collision.posZ(),
              collision.totalFT0AmplitudeA(), collision.totalFT0AmplitudeC(), collision.totalFV0AmplitudeA(), collision.totalFDDAmplitudeA(), collision.totalFDDAmplitudeC(),
              collision.timeFT0A(), collision.timeFT0C(), collision.timeFV0A(), collision.timeFDDA(), collision.timeFDDC(),
              energyCommonZNA, energyCommonZNC, timeZNA, timeZNC, neutronClass,
