@@ -96,7 +96,7 @@ DECLARE_SOA_COLUMN(EnergyCommonZNC, energyCommonZNC, float);
 DECLARE_SOA_COLUMN(TimeZNA, timeZNA, float);
 DECLARE_SOA_COLUMN(TimeZNC, timeZNC, float);
 DECLARE_SOA_COLUMN(NeutronClass, neutronClass, int);
-// tracks info
+// track info
 DECLARE_SOA_COLUMN(RecoTrackOneCharge, recoTrackOneCharge, int);
 DECLARE_SOA_COLUMN(RecoTrackTwoCharge, recoTrackTwoCharge, int);
 DECLARE_SOA_COLUMN(RecoTrackOnePt, recoTrackOnePt, float);
@@ -806,13 +806,13 @@ struct UpcRhoAnalysis {
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 6);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 6, runIndex);
 
-    if (track.pt() < tracksMinPtCut) {
+    if (track.pt() <= tracksMinPtCut) {
       return false;
     }
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 7);
     rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 7, runIndex);
 
-    if (std::abs(eta(track.px(), track.py(), track.pz())) > tracksEtaCut) {
+    if (std::abs(eta(track.px(), track.py(), track.pz())) >= tracksEtaCut) {
       return false;
     }
     rQC.fill(HIST("QC/tracks/hSelectionCounter"), 8);
@@ -965,19 +965,19 @@ struct UpcRhoAnalysis {
       timeZNC = -999;
     }
 
-    if (std::abs(timeZNA) > znTimeCut && std::abs(timeZNC) > znTimeCut) {
+    if (std::abs(timeZNA) >= znTimeCut && std::abs(timeZNC) >= znTimeCut) {
       onon = true;
       neutronClass = 0;
     }
-    if (std::abs(timeZNA) <= znTimeCut && std::abs(timeZNC) > znTimeCut) {
+    if (std::abs(timeZNA) < znTimeCut && std::abs(timeZNC) >= znTimeCut) {
       xnon = true;
       neutronClass = 1;
     }
-    if (std::abs(timeZNA) > znTimeCut && std::abs(timeZNC) <= znTimeCut) {
+    if (std::abs(timeZNA) >= znTimeCut && std::abs(timeZNC) < znTimeCut) {
       onxn = true;
       neutronClass = 2;
     }
-    if (std::abs(timeZNA) <= znTimeCut && std::abs(timeZNC) <= znTimeCut) {
+    if (std::abs(timeZNA) < znTimeCut && std::abs(timeZNC) < znTimeCut) {
       xnxn = true;
       neutronClass = 3;
     }
@@ -1027,14 +1027,14 @@ struct UpcRhoAnalysis {
     rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaPr2D"), cutTracks[0].tpcNSigmaPr(), cutTracks[1].tpcNSigmaPr());
     rQC.fill(HIST("QC/tracks/trackSelections/hTpcNSigmaMu2D"), cutTracks[0].tpcNSigmaMu(), cutTracks[1].tpcNSigmaMu());
 
-    float positivePt = cutTracks[0].pt();
-    float negativePt = cutTracks[1].pt();
+    float positivePt = pt(cutTracks[0].px(), cutTracks[0].py());
+    float negativePt = pt(cutTracks[1].px(), cutTracks[1].py());
     float positiveEta = eta(cutTracks[0].px(), cutTracks[0].py(), cutTracks[0].pz());
     float negativeEta = eta(cutTracks[1].px(), cutTracks[1].py(), cutTracks[1].pz());
     float positivePhi = phi(cutTracks[0].px(), cutTracks[0].py());
     float negativePhi = phi(cutTracks[1].px(), cutTracks[1].py());
-    float phiRandom = getDeltaPhi(cutTracksLVs, true);
     float phiCharge = getDeltaPhi(cutTracksLVs);
+    float phiRandom = getDeltaPhi(cutTracksLVs, true);
 
     if (applyPid && !tracksPassPID(cutTracks)) { // apply PID cut before creating derived data if desired
       return;
@@ -1245,8 +1245,8 @@ struct UpcRhoAnalysis {
     float pT = system.Pt();
     float rapidity = system.Rapidity();
     float systemPhi = system.Phi() + o2::constants::math::PI;
-    float phiRandom = getDeltaPhi(mcParticlesLVs, true);
     float phiCharge = getDeltaPhi(mcParticlesLVs);
+    float phiRandom = getDeltaPhi(mcParticlesLVs, true);
 
     rMC.fill(HIST("MC/tracks/2D/hPt"), pt(cutMcParticles[0].px(), cutMcParticles[0].py()), pt(cutMcParticles[1].px(), cutMcParticles[1].py()));
     rMC.fill(HIST("MC/tracks/2D/hEta"), eta(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()), eta(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()));
