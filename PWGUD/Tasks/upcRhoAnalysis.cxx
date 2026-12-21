@@ -130,31 +130,37 @@ DECLARE_SOA_TABLE(RecoTree, "AOD", "RECOTREE",
                   reco_tree::LeadingTrackKaPID, reco_tree::SubleadingTrackKaPID,
                   reco_tree::LeadingTrackPrPID, reco_tree::SubleadingTrackPrPID,
                   reco_tree::LeadingTrackTofHit, reco_tree::SubleadingTrackTofHit);
-namespace mc_tree
+namespace gen_tree
 {
-// misc event info
-DECLARE_SOA_COLUMN(RunNumber, runNumber, int);
-DECLARE_SOA_COLUMN(PosX, posX, float);
-DECLARE_SOA_COLUMN(PosY, posY, float);
-DECLARE_SOA_COLUMN(PosZ, posZ, float);
-DECLARE_SOA_COLUMN(GlobalBC, globalBC, uint64_t);
-DECLARE_SOA_COLUMN(LocalBC, localBC, int);
-// tracks
-DECLARE_SOA_COLUMN(LeadingTrackSign, leadingTrackSign, int);
-DECLARE_SOA_COLUMN(SubleadingTrackSign, subleadingTrackSign, int);
-DECLARE_SOA_COLUMN(LeadingTrackPt, leadingTrackPt, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPt, subleadingTrackPt, float);
-DECLARE_SOA_COLUMN(LeadingTrackEta, leadingTrackEta, float);
-DECLARE_SOA_COLUMN(SubleadingTrackEta, subleadingTrackEta, float);
-DECLARE_SOA_COLUMN(LeadingTrackPhi, leadingTrackPhi, float);
-DECLARE_SOA_COLUMN(SubleadingTrackPhi, subleadingTrackPhi, float);
-} // namespace mc_tree
-DECLARE_SOA_TABLE(McTree, "AOD", "MCTREE",
-                  mc_tree::RunNumber, mc_tree::PosX, mc_tree::PosY, mc_tree::PosZ, mc_tree::GlobalBC, mc_tree::LocalBC,
-                  mc_tree::LeadingTrackSign, mc_tree::SubleadingTrackSign,
-                  mc_tree::LeadingTrackPt, mc_tree::SubleadingTrackPt,
-                  mc_tree::LeadingTrackEta, mc_tree::SubleadingTrackEta,
-                  mc_tree::LeadingTrackPhi, mc_tree::SubleadingTrackPhi);
+// event info
+DECLARE_SOA_COLUMN(GenRunNumber, genRunNumber, int);
+DECLARE_SOA_COLUMN(GenGlobalBC, genGlobalBC, uint64_t);
+DECLARE_SOA_COLUMN(GenLocalBC, genLocalBC, uint);
+// vertex info
+DECLARE_SOA_COLUMN(GenPosX, genPosX, float);
+DECLARE_SOA_COLUMN(GenPosY, genPosY, float);
+DECLARE_SOA_COLUMN(GenPosZ, genPosZ, float);
+// track info
+DECLARE_SOA_COLUMN(GenTrackOnePDG, genTrackOnePDG, int);
+DECLARE_SOA_COLUMN(GenTrackTwoPDG, genTrackTwoPDG, int);
+DECLARE_SOA_COLUMN(GenTrackOnePt, genTrackOnePt, float);
+DECLARE_SOA_COLUMN(GenTrackTwoPt, genTrackTwoPt, float);
+DECLARE_SOA_COLUMN(GenTrackOneEta, genTrackOneEta, float);
+DECLARE_SOA_COLUMN(GenTrackTwoEta, genTrackTwoEta, float);
+DECLARE_SOA_COLUMN(GenTrackOnePhi, genTrackOnePhi, float);
+DECLARE_SOA_COLUMN(GenTrackTwoPhi, genTrackTwoPhi, float);
+DECLARE_SOA_COLUMN(GenTrackOneE, genTrackOneE, float);
+DECLARE_SOA_COLUMN(GenTrackTwoE, genTrackTwoE, float);
+} // namespace gen_tree
+DECLARE_SOA_TABLE(GenTree, "AOD", "GENTREE",
+                  gen_tree::GenRunNumber,
+                  gen_tree::GenGlobalBC, gen_tree::GenLocalBC,
+                  gen_tree::GenPosX, gen_tree::GenPosY, gen_tree::GenPosZ,
+                  gen_tree::GenTrackOnePDG, gen_tree::GenTrackTwoPDG,
+                  gen_tree::GenTrackOnePt, gen_tree::GenTrackTwoPt,
+                  gen_tree::GenTrackOneEta, gen_tree::GenTrackTwoEta,
+                  gen_tree::GenTrackOnePhi, gen_tree::GenTrackTwoPhi,
+                  gen_tree::GenTrackOneE, gen_tree::GenTrackTwoE);
 
 namespace resolution_tree
 {
@@ -216,7 +222,7 @@ DECLARE_SOA_TABLE(ResolutionTree, "AOD", "RESOLUTIONTREE",
 
 struct UpcRhoAnalysis {
   Produces<o2::aod::RecoTree> recoTree;
-  Produces<o2::aod::McTree> mcTree;
+  Produces<o2::aod::GenTree> genTree;
   Produces<o2::aod::ResolutionTree> resolutionTree;
 
   SGSelector sgSelector;
@@ -1184,6 +1190,12 @@ struct UpcRhoAnalysis {
       return;
     }
 
+    // swap the order of the two pions if the first is negative (negative PDG code)
+    if (cutMcParticles[0].pdgCode() < 0) {
+      std::swap(cutMcParticles[0], cutMcParticles[1]);
+      std::swap(mcParticlesLVs[0], mcParticlesLVs[1]);
+    }
+
     ROOT::Math::PxPyPzMVector system = reconstructSystem(mcParticlesLVs);
     float mass = system.M();
     float pT = system.Pt();
@@ -1224,12 +1236,15 @@ struct UpcRhoAnalysis {
       rMC.fill(HIST("MC/system/selected/hPhiChargeVsM"), mass, phiCharge);
     }
 
-    // fill mcTree
-    mcTree(runNumber, mcCollision.posX(), mcCollision.posY(), mcCollision.posZ(), mcCollision.globalBC(), mcCollision.globalBC() % o2::constants::lhc::LHCMaxBunches,
-           leadingPion.pdgCode() / std::abs(leadingPion.pdgCode()), subleadingPion.pdgCode() / std::abs(subleadingPion.pdgCode()),
-           pt(leadingPion.px(), leadingPion.py()), pt(subleadingPion.px(), subleadingPion.py()),
-           eta(leadingPion.px(), leadingPion.py(), leadingPion.pz()), eta(subleadingPion.px(), subleadingPion.py(), subleadingPion.pz()),
-           phi(leadingPion.px(), leadingPion.py()), phi(subleadingPion.px(), subleadingPion.py()));
+    // fill genTree
+    genTree(runNumber,
+            mcCollision.globalBC(), mcCollision.globalBC() % o2::constants::lhc::LHCMaxBunches,
+            mcCollision.posX(), mcCollision.posY(), mcCollision.posZ(),
+            cutMcParticles[0].pdgCode(), cutMcParticles[1].pdgCode(),
+            pt(cutMcParticles[0].px(), cutMcParticles[0].py()), pt(cutMcParticles[1].px(), cutMcParticles[1].py()),
+            eta(cutMcParticles[0].px(), cutMcParticles[0].py(), cutMcParticles[0].pz()), eta(cutMcParticles[1].px(), cutMcParticles[1].py(), cutMcParticles[1].pz()),
+            phi(cutMcParticles[0].px(), cutMcParticles[0].py()), phi(cutMcParticles[1].px(), cutMcParticles[1].py()),
+            cutMcParticles[0].e(), cutMcParticles[1].e());
   }
 
   void processSGdata(FullUdSgCollisions::iterator const& collision, FullUdTracks const& tracks)
