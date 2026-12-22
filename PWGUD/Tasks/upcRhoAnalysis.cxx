@@ -374,6 +374,11 @@ struct UpcRhoAnalysis {
       for (int i = 0; i < static_cast<int>(runNumbers.size()); ++i) {
         rQC.get<TH2>(HIST("QC/collisions/hSelectionCounterPerRun"))->GetYaxis()->SetBinLabel(i + 1, std::to_string(runNumbers[i]).c_str());
       }
+      std::vector<std::string> neutronClassLabels = {"0n0n", "Xn0n", "0nXn", "XnXn"};
+      rQC.add("QC/collisions/hNeutronClass", "; neutron class; counts", kTH1D, {{4, -0.5, 3.5}});
+      for (int i = 0; i < static_cast<int>(neutronClassLabels.size()); ++i) {
+        rQC.get<TH1>(HIST("QC/collisions/hNeutronClass"))->GetXaxis()->SetBinLabel(i + 1, neutronClassLabels[i].c_str());
+      }
       // tracks
       rQC.add("QC/tracks/all/hTpcNSigmaPi", "; TPC #it{n#sigma}(#pi); counts", kTH1D, {nSigmaAxis});
       rQC.add("QC/tracks/all/hTpcNSigmaEl", "; TPC #it{n#sigma}(e); counts", kTH1D, {nSigmaAxis});
@@ -994,6 +999,7 @@ struct UpcRhoAnalysis {
       xnxn = true;
       neutronClass = 3;
     }
+    rQC.fill(HIST("QC/collisions/hNeutronClass"), neutronClass);
 
     std::vector<decltype(tracks.begin())> cutTracks; // store selected tracks
     cutTracks.reserve(tracks.size());
