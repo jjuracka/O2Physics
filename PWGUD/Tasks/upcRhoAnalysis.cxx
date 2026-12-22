@@ -331,7 +331,9 @@ struct UpcRhoAnalysis {
     if (context.mOptions.get<bool>("processSGdata") || context.mOptions.get<bool>("processDGdata")) {
       // QA
       // collisions
-      rQC.add("QC/collisions/all/hPosXY", "; vertex #it{x} (cm); vertex #it{y} (cm); counts", kTH2D, {{500, 0.25, 0.25}, {500, 0.25, 0.25}});
+      rQC.add("QC/collisions/all/hLocalBC", "; BC ID; counts", kTH1D, {{o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}});
+      rQC.add("QC/collisions/all/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
+      rQC.add("QC/collisions/all/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
       rQC.add("QC/collisions/all/hPosZ", "; vertex #it{z} (cm); counts", kTH1D, {{400, -20.0, 20.0}});
       rQC.add("QC/collisions/all/hNumContrib", "; number of PV contributors; counts", kTH1D, {{36, -0.5, 35.5}});
       rQC.add("QC/collisions/all/hRctFlag", "; RCT flag; counts", kTH1D, {{5, -0.5, 4.5}});
@@ -353,7 +355,6 @@ struct UpcRhoAnalysis {
       rQC.add("QC/collisions/all/hOccupancyInTime", "; occupancy in time; counts", kTH1D, {{1100, 0.0, 1100.0}});
       rQC.add("QC/collisions/all/hRecoMode", "; reconstruction mode; counts", kTH1D, {{2, -0.5, 1.5}});
       rQC.add("QC/collisions/hNumContribVsPVTracks", "; number of track.isPVContributor() per collision; collision.numContrib(); counts", kTH2D, {{101, -0.5, 100.5}, {101, -0.5, 100.5}});
-      rQC.add("QC/collisions/hLocalBC", "; BC ID; counts", kTH1D, {{o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}});
       rQC.add("QC/collisions/all/hkNoCollInTimeRangeStandard", "; kNoCollInTimeRangeStandard; counts", kTH1D, {{2, -0.5, 1.5}});
       rQC.add("QC/collisions/all/hkNoCollInRofStandard", "; kNoCollInRofStandard; counts", kTH1D, {{2, -0.5, 1.5}});
       rQC.add("QC/collisions/all/hkNoHighMultCollInPrevRof", "; kNoHighMultCollInPrevRof; counts", kTH1D, {{2, -0.5, 1.5}});
@@ -539,7 +540,9 @@ struct UpcRhoAnalysis {
   template <int cuts, typename C>
   void fillCollisionQcHistos(const C& collision, int runIndex) // fills collision QC histograms before/after cuts
   {
-    rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hPosXY"), collision.posX(), collision.posY());
+    rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hLocalBC"), collision.globalBC() % o2::constants::lhc::LHCMaxBunches);
+    rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hPosX"), collision.posX());
+    rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hPosY"), collision.posY());
     rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hPosZ"), collision.posZ());
     rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hRctFlag"), whichRctFlag(collision));
     rQC.fill(HIST("QC/collisions/") + HIST(AppliedSelections[cuts]) + HIST("hZdcCommonEnergy"), collision.energyCommonZNA(), collision.energyCommonZNC());
@@ -941,7 +944,6 @@ struct UpcRhoAnalysis {
       }
     }
     rQC.fill(HIST("QC/collisions/hNumContribVsPVTracks"), nPVTracks, collision.numContrib());
-    rQC.fill(HIST("QC/collisions/hLocalBC"), collision.globalBC() % o2::constants::lhc::LHCMaxBunches);
 
     fillCollisionQcHistos<0>(collision, runIndex);   // fill QC histograms before cuts
     if (!collisionPassesCuts(collision, runIndex)) { // apply collision cuts
