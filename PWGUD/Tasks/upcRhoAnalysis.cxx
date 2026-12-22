@@ -309,7 +309,7 @@ struct UpcRhoAnalysis {
   Configurable<float> systemYCut{"systemYCut", 0.5, "rapiditiy cut for reco system"};
 
   ConfigurableAxis mAxis{"mAxis", {400, 0.0, 4.0}, "#it{m} (GeV/#it{c}^{2})"};
-  ConfigurableAxis ptAxis{"ptAxis", {400, 0.0, 4.0}, "#it{p}_{T} (GeV/#it{c})"};
+  ConfigurableAxis ptAxis{"ptAxis", {100, 0.0, 1.0}, "#it{p}_{T} (GeV/#it{c})"};
   ConfigurableAxis pt2Axis{"pt2Axis", {1000, 0.0, 1.0}, "#it{p}_{T}^{2} (GeV^{2}/#it{c}^{2})"};
   ConfigurableAxis etaAxis{"etaAxis", {300, -1.5, 1.5}, "#it{#eta}"};
   ConfigurableAxis yAxis{"yAxis", {300, -1.5, 1.5}, "#it{y}"};
@@ -318,7 +318,9 @@ struct UpcRhoAnalysis {
   ConfigurableAxis znCommonEnergyAxis{"znCommonEnergyAxis", {250, -5.0, 20.0}, "ZN common energy (TeV)"};
   ConfigurableAxis znTimeAxis{"znTimeAxis", {200, -10.0, 10.0}, "ZN time (ns)"};
   ConfigurableAxis nSigmaAxis{"nSigmaAxis", {400, -20.0, 20.0}, "TPC #it{n#sigma}"};
-  ConfigurableAxis resolutionAxis{"resolutionAxis", {2000, -1.0, 1.0}, "resolution"};
+  ConfigurableAxis resolutionAxis{"resolutionAxis", {200, -0.1, 0.1}, "resolution"};
+  ConfigurableAxis resolutionAxisWide{"resolutionAxisWide", {1000, -0.5, 0.5}, "resolution wide"};
+  ConfigurableAxis localBCAxis{"localBCAxis", {o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}, "local BC ID"};
 
   HistogramRegistry rQC{"rQC", {}, OutputObjHandlingPolicy::AnalysisObject};
   HistogramRegistry rTracks{"rTracks", {}, OutputObjHandlingPolicy::AnalysisObject};
@@ -331,7 +333,7 @@ struct UpcRhoAnalysis {
     if (context.mOptions.get<bool>("processSGdata") || context.mOptions.get<bool>("processDGdata")) {
       // QA
       // collisions
-      rQC.add("QC/collisions/all/hLocalBC", "; BC ID; counts", kTH1D, {{o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}});
+      rQC.add("QC/collisions/all/hLocalBC", "; BC ID; counts", kTH1D, {localBCAxis});
       rQC.add("QC/collisions/all/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
       rQC.add("QC/collisions/all/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
       rQC.add("QC/collisions/all/hPosZ", "; vertex #it{z} (cm); counts", kTH1D, {{400, -20.0, 20.0}});
@@ -470,7 +472,7 @@ struct UpcRhoAnalysis {
     if (context.mOptions.get<bool>("processMCdata") || context.mOptions.get<bool>("processMCdataWithBCs")) {
       // MC
       // collisions
-      rMC.add("MC/collisions/hLocalBC", "; BC ID; counts", kTH1D, {{o2::constants::lhc::LHCMaxBunches, -0.5, static_cast<double>(o2::constants::lhc::LHCMaxBunches) - 0.5}});
+      rMC.add("MC/collisions/hLocalBC", "; BC ID; counts", kTH1D, {localBCAxis});
       rMC.add("MC/collisions/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{200, -0.1, 0.1}});
       rMC.add("MC/collisions/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{200, -0.1, 0.1}});
       rMC.add("MC/collisions/hPosZ", "; vertex #it{z} (cm); counts", kTH1D, {{400, -20.0, 20.0}});
@@ -509,27 +511,36 @@ struct UpcRhoAnalysis {
     }
 
     if (context.mOptions.get<bool>("processResolution")) {
-      // collision matching
-      rResolution.add("MC/resolution/collisions/hMatch", "; matched; counts", kTH1D, {{3, -0.5, 2.5}});
-      rResolution.add("MC/resolution/collisions/hPosX", "; vertex #it{x}_{reco} - vertex #it{x}_{true} (cm); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/collisions/hPosY", "; vertex #it{y}_{reco} - vertex #it{y}_{true} (cm); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/collisions/hPosZ", "; vertex #it{z}_{reco} - vertex #it{z}_{true} (cm); counts", kTH1D, {resolutionAxis});
+      // collision matching and vertex resolution
+      rResolution.add("MC/resolution/collisions/hMatch", "; McCollision-Collision matched; counts", kTH1D, {{3, -0.5, 2.5}});
+      rResolution.add("MC/resolution/collisions/1D/hLocalBC", "; local BC ID_{reco} - local BC ID_{gen}; counts", kTH1D, {{201, -100.5, 100.5}});
+      rResolution.add("MC/resolution/collisions/1D/hPosX", "; vertex #it{x}_{reco} - vertex #it{x}_{gen} (cm); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/collisions/1D/hPosY", "; vertex #it{y}_{reco} - vertex #it{y}_{gen} (cm); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/collisions/1D/hPosZ", "; vertex #it{z}_{reco} - vertex #it{z}_{gen} (cm); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/collisions/2D/hLocalBCVsLocalBC", "; local BC ID_{gen}; local BC ID_{reco}; counts", kTH2D, {localBCAxis, localBCAxis});
+      rResolution.add("MC/resolution/collisions/2D/hPosXVsPosX", "; vertex #it{x}_{gen} (cm); vertex #it{x}_{reco} (cm); counts", kTH2D, {{200, -0.1, 0.1}, {200, -0.1, 0.1}});
+      rResolution.add("MC/resolution/collisions/2D/hPosYVsPosY", "; vertex #it{y}_{gen} (cm); vertex #it{y}_{reco} (cm); counts", kTH2D, {{200, -0.1, 0.1}, {200, -0.1, 0.1}});
+      rResolution.add("MC/resolution/collisions/2D/hPosZVsPosZ", "; vertex #it{z}_{gen} (cm); vertex #it{z}_{reco} (cm); counts", kTH2D, {{400, -20.0, 20.0}, {400, -20.0, 20.0}});
       // track matching and resolutions
-      rResolution.add("MC/resolution/tracks/hMatch", "; matched; counts", kTH1D, {{2, -0.5, 1.5}});
-      rResolution.add("MC/resolution/tracks/hPt", "; 1/#it{p}_{T, reco} - 1/#it{p}_{T, true} (1/(GeV/#it{c})); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/tracks/hEta", "; #it{#eta}_{reco} - #it{#eta}_{true}; counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/tracks/hPhi", "; #it{#phi}_{reco} - #it{#phi}_{true} (rad); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/tracks/1D/hPt", "; 1/#it{p}_{T, reco} - 1/#it{p}_{T, gen} (1/(GeV/#it{c})); counts", kTH1D, {resolutionAxisWide});
+      rResolution.add("MC/resolution/tracks/1D/hEta", "; #it{#eta}_{reco} - #it{#eta}_{gen}; counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/tracks/1D/hPhi", "; #it{#phi}_{reco} - #it{#phi}_{gen} (rad); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/tracks/2D/hPtVsPt", "; #it{p}_{T, gen} (GeV/#it{c}); #it{p}_{T, reco} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
+      rResolution.add("MC/resolution/tracks/2D/hEtaVsEta", "; #it{#eta}_{gen}; #it{#eta}_{reco}; counts", kTH2D, {etaAxis, etaAxis});
+      rResolution.add("MC/resolution/tracks/2D/hPhiVsPhi", "; #it{#phi}_{gen} (rad); #it{#phi}_{reco} (rad); counts", kTH2D, {phiAxis, phiAxis});
       // dipion system resolutions (1D and 2D)
-      rResolution.add("MC/resolution/system/1D/hM", "; #it{m}_{reco} - #it{m}_{true} (GeV/#it{c}^{2}); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/system/2D/hMVsM", "; #it{m}_{true} (GeV/#it{c}^{2}); #it{m}_{reco} (GeV/#it{c}^{2}); counts", kTH2D, {mAxis, mAxis});
-      rResolution.add("MC/resolution/system/1D/hPt", "; 1/#it{p}_{T, reco} - 1/#it{p}_{T, true} (1/(GeV/#it{c})); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/system/2D/hPtVsPt", "; #it{p}_{T, true} (GeV/#it{c}); #it{p}_{T, reco} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
-      rResolution.add("MC/resolution/system/1D/hY", "; #it{y}_{reco} - #it{y}_{true}; counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/system/2D/hYVsY", "; #it{y}_{true}; #it{y}_{reco}; counts", kTH2D, {yAxis, yAxis});
-      rResolution.add("MC/resolution/system/1D/hPhi", "; #it{#phi}_{reco} - #it{#phi}_{true} (rad); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/system/2D/hPhiVsPhi", "; #it{#phi}_{true} (rad); #it{#phi}_{reco} (rad); counts", kTH2D, {phiAxis, phiAxis});
-      rResolution.add("MC/resolution/system/1D/hDeltaPhi", "; #Delta#it{#phi}_{reco} - #Delta#it{#phi}_{true} (rad); counts", kTH1D, {resolutionAxis});
-      rResolution.add("MC/resolution/system/2D/hDeltaPhiVsDeltaPhi", "; #Delta#it{#phi}_{true} (rad); #Delta#it{#phi}_{reco} (rad); counts", kTH2D, {deltaPhiAxis, deltaPhiAxis});
+      rResolution.add("MC/resolution/system/1D/hM", "; #it{m}_{reco} - #it{m}_{gen} (GeV/#it{c}^{2}); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/system/1D/hPt", "; #it{p}_{T, reco} - #it{p}_{T, gen} (GeV/#it{c}); counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/system/1D/hY", "; #it{y}_{reco} - #it{y}_{gen}; counts", kTH1D, {resolutionAxis});
+      rResolution.add("MC/resolution/system/1D/hPhi", "; #it{#phi}_{reco} - #it{#phi}_{gen} (rad); counts", kTH1D, {resolutionAxisWide});
+      rResolution.add("MC/resolution/system/1D/hDeltaPhiCharge", "; #Delta#it{#phi}_{charge reco} - #Delta#it{#phi}_{charge gen} (rad); counts", kTH1D, {resolutionAxisWide});
+      rResolution.add("MC/resolution/system/1D/hDeltaPhiRandom", "; #Delta#it{#phi}_{random reco} - #Delta#it{#phi}_{random gen} (rad); counts", kTH1D, {resolutionAxisWide});
+      rResolution.add("MC/resolution/system/2D/hMVsM", "; #it{m}_{gen} (GeV/#it{c}^{2}); #it{m}_{reco} (GeV/#it{c}^{2}); counts", kTH2D, {mAxis, mAxis});
+      rResolution.add("MC/resolution/system/2D/hPtVsPt", "; #it{p}_{T, gen} (GeV/#it{c}); #it{p}_{T, reco} (GeV/#it{c}); counts", kTH2D, {ptAxis, ptAxis});
+      rResolution.add("MC/resolution/system/2D/hYVsY", "; #it{y}_{gen}; #it{y}_{reco}; counts", kTH2D, {yAxis, yAxis});
+      rResolution.add("MC/resolution/system/2D/hPhiVsPhi", "; #it{#phi}_{gen} (rad); #it{#phi}_{reco} (rad); counts", kTH2D, {phiAxis, phiAxis});
+      rResolution.add("MC/resolution/system/2D/hDeltaPhiChargeVsDeltaPhiCharge", "; #Delta#it{#phi}_{charge gen} (rad); #Delta#it{#phi}_{charge reco} (rad); counts", kTH2D, {deltaPhiAxis, deltaPhiAxis});
+      rResolution.add("MC/resolution/system/2D/hDeltaPhiRandomVsDeltaPhiRandom", "; #Delta#it{#phi}_{random gen} (rad); #Delta#it{#phi}_{random reco} (rad); counts", kTH2D, {deltaPhiAxis, deltaPhiAxis});
     }
   }
 
@@ -1428,6 +1439,7 @@ struct UpcRhoAnalysis {
     }
 
     rResolution.fill(HIST("MC/resolution/collisions/hMatch"), collisions.size());
+
     if (collisions.size() != 1) {
       isRecoInAxE = false; // McCollision should be reconstructed in exactly one Collision, otherwise the event is invalid
     } else {
@@ -1441,6 +1453,15 @@ struct UpcRhoAnalysis {
         recoPosX = collision.posX();
         recoPosY = collision.posY();
         recoPosZ = collision.posZ();
+
+        rResolution.fill(HIST("MC/resolution/collisions/1D/hLocalBC"), recoLocalBC - genLocalBC);
+        rResolution.fill(HIST("MC/resolution/collisions/1D/hPosX"), recoPosX - genPosX);
+        rResolution.fill(HIST("MC/resolution/collisions/1D/hPosY"), recoPosY - genPosY);
+        rResolution.fill(HIST("MC/resolution/collisions/1D/hPosZ"), recoPosZ - genPosZ);
+        rResolution.fill(HIST("MC/resolution/collisions/2D/hLocalBCVsLocalBC"), genLocalBC, recoLocalBC);
+        rResolution.fill(HIST("MC/resolution/collisions/2D/hPosXVsPosX"), genPosX, recoPosX);
+        rResolution.fill(HIST("MC/resolution/collisions/2D/hPosYVsPosY"), genPosY, recoPosY);
+        rResolution.fill(HIST("MC/resolution/collisions/2D/hPosZVsPosZ"), genPosZ, recoPosZ);
 
         if (!collisionPassesCuts(collision, -1)) { // apply collision cuts
           isRecoInAxE = false;
@@ -1506,6 +1527,32 @@ struct UpcRhoAnalysis {
           isRecoInAxE = false;
           break;
         }
+
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hPt"), 1.0 / recoTrackOnePt - 1.0 / genTrackOnePt);
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hPt"), 1.0 / recoTrackTwoPt - 1.0 / genTrackTwoPt);
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hEta"), recoTrackOneEta - genTrackOneEta);
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hEta"), recoTrackTwoEta - genTrackTwoEta);
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hPhi"), recoTrackOnePhi - genTrackOnePhi);
+        rResolution.fill(HIST("MC/resolution/tracks/1D/hPhi"), recoTrackTwoPhi - genTrackTwoPhi);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hPtVsPt"), genTrackOnePt, recoTrackOnePt);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hPtVsPt"), genTrackTwoPt, recoTrackTwoPt);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hEtaVsEta"), genTrackOneEta, recoTrackOneEta);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hEtaVsEta"), genTrackTwoEta, recoTrackTwoEta);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hPhiVsPhi"), genTrackOnePhi, recoTrackOnePhi);
+        rResolution.fill(HIST("MC/resolution/tracks/2D/hPhiVsPhi"), genTrackTwoPhi, recoTrackTwoPhi);
+
+        rResolution.fill(HIST("MC/resolution/system/1D/hM"), recoSystemM - genSystemM);
+        rResolution.fill(HIST("MC/resolution/system/1D/hPt"), recoSystemPt - genSystemPt);
+        rResolution.fill(HIST("MC/resolution/system/1D/hY"), recoSystemRapidity - genSystemRapidity);
+        rResolution.fill(HIST("MC/resolution/system/1D/hPhi"), recoSystemPhi - genSystemPhi);
+        rResolution.fill(HIST("MC/resolution/system/1D/hDeltaPhiCharge"), recoDeltaPhiCharge - genDeltaPhiCharge);
+        rResolution.fill(HIST("MC/resolution/system/1D/hDeltaPhiRandom"), recoDeltaPhiRandom - genDeltaPhiRandom);
+        rResolution.fill(HIST("MC/resolution/system/2D/hMVsM"), genSystemM, recoSystemM);
+        rResolution.fill(HIST("MC/resolution/system/2D/hPtVsPt"), genSystemPt, recoSystemPt);
+        rResolution.fill(HIST("MC/resolution/system/2D/hYVsY"), genSystemRapidity, recoSystemRapidity);
+        rResolution.fill(HIST("MC/resolution/system/2D/hPhiVsPhi"), genSystemPhi, recoSystemPhi);
+        rResolution.fill(HIST("MC/resolution/system/2D/hDeltaPhiChargeVsDeltaPhiCharge"), genDeltaPhiCharge, recoDeltaPhiCharge);
+        rResolution.fill(HIST("MC/resolution/system/2D/hDeltaPhiRandomVsDeltaPhiRandom"), genDeltaPhiRandom, recoDeltaPhiRandom);
       }
     }
 
