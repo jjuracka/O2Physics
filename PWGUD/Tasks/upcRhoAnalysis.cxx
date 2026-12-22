@@ -334,8 +334,8 @@ struct UpcRhoAnalysis {
       // QA
       // collisions
       rQC.add("QC/collisions/all/hLocalBC", "; BC ID; counts", kTH1D, {localBCAxis});
-      rQC.add("QC/collisions/all/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
-      rQC.add("QC/collisions/all/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{500, 0.1, 0.1}});
+      rQC.add("QC/collisions/all/hPosX", "; vertex #it{x} (cm); counts", kTH1D, {{200, 0.1, 0.1}});
+      rQC.add("QC/collisions/all/hPosY", "; vertex #it{y} (cm); counts", kTH1D, {{200, 0.1, 0.1}});
       rQC.add("QC/collisions/all/hPosZ", "; vertex #it{z} (cm); counts", kTH1D, {{400, -20.0, 20.0}});
       rQC.add("QC/collisions/all/hNumContrib", "; number of PV contributors; counts", kTH1D, {{36, -0.5, 35.5}});
       rQC.add("QC/collisions/all/hRctFlag", "; RCT flag; counts", kTH1D, {{5, -0.5, 4.5}});
@@ -361,10 +361,11 @@ struct UpcRhoAnalysis {
       rQC.add("QC/collisions/all/hkNoCollInRofStandard", "; kNoCollInRofStandard; counts", kTH1D, {{2, -0.5, 1.5}});
       rQC.add("QC/collisions/all/hkNoHighMultCollInPrevRof", "; kNoHighMultCollInPrevRof; counts", kTH1D, {{2, -0.5, 1.5}});
       // events with selected rho candidates
+      rQC.addClone("QC/collisions/all/", "QC/collisions/collisionSelections/");
       rQC.addClone("QC/collisions/all/", "QC/collisions/trackSelections/");
       rQC.addClone("QC/collisions/all/", "QC/collisions/systemSelections/");
 
-      std::vector<std::string> collisionSelectionCounterLabels = {"all collisions", "rapidity gap", "ITS-TPC vertex", "same bunch pile-up", "ITS ROF border", "TF border", "vertex #it{z} position", "number of contributors", "RCT selections", "occupancy selection"};
+      std::vector<std::string> collisionSelectionCounterLabels = {"all collisions", "rapidity gap", "ITS-TPC vertex", "same bunch pile-up", "ITS ROF border", "TF border", "vertex position", "number of contributors", "RCT", "occupancy"};
       rQC.add("QC/collisions/hSelectionCounter", "; ; collisions passing selections", kTH1D, {{static_cast<int>(collisionSelectionCounterLabels.size()), -0.5, static_cast<float>(collisionSelectionCounterLabels.size()) - 0.5}});
       rQC.add("QC/collisions/hSelectionCounterPerRun", "; ; run number; collisions passing selections", kTH2D, {{static_cast<int>(collisionSelectionCounterLabels.size()), -0.5, static_cast<float>(collisionSelectionCounterLabels.size()) - 0.5}, runNumberAxis});
       for (int i = 0; i < static_cast<int>(collisionSelectionCounterLabels.size()); ++i) {
@@ -375,7 +376,7 @@ struct UpcRhoAnalysis {
         rQC.get<TH2>(HIST("QC/collisions/hSelectionCounterPerRun"))->GetYaxis()->SetBinLabel(i + 1, std::to_string(runNumbers[i]).c_str());
       }
       std::vector<std::string> neutronClassLabels = {"0n0n", "Xn0n", "0nXn", "XnXn"};
-      rQC.add("QC/collisions/hNeutronClass", "; neutron class; counts", kTH1D, {{4, -0.5, 3.5}});
+      rQC.add("QC/collisions/hNeutronClass", "; ; counts", kTH1D, {{4, -0.5, 3.5}});
       for (int i = 0; i < static_cast<int>(neutronClassLabels.size()); ++i) {
         rQC.get<TH1>(HIST("QC/collisions/hNeutronClass"))->GetXaxis()->SetBinLabel(i + 1, neutronClassLabels[i].c_str());
       }
@@ -410,6 +411,7 @@ struct UpcRhoAnalysis {
       rQC.add("QC/tracks/all/hTofNSigmaPr", "; TOF #it{n#sigma}(p); counts", kTH1D, {nSigmaAxis});
       rQC.add("QC/tracks/all/hTofNSigmaMu", "; TOF #it{n#sigma}(#mu); counts", kTH1D, {nSigmaAxis});
       // tracks passing selections
+      rQC.addClone("QC/tracks/all/", "QC/tracks/collisionSelections/");
       rQC.addClone("QC/tracks/all/", "QC/tracks/trackSelections/");
       rQC.addClone("QC/tracks/all/", "QC/tracks/systemSelections/");
       rQC.add("QC/tracks/trackSelections/hRemainingTracks", "; remaining tracks; counts", kTH1D, {{21, -0.5, 20.5}});
@@ -549,7 +551,7 @@ struct UpcRhoAnalysis {
     }
   }
 
-  static constexpr std::array<std::string_view, 3> AppliedSelections = {"all/", "trackSelections/", "systemSelections/"};
+  static constexpr std::array<std::string_view, 4> AppliedSelections = {"all/", "collisionSelections/", "trackSelections/", "systemSelections/"};
   static constexpr std::array<std::string_view, 3> ChargeLabel = {"unlike-sign/", "like-sign/positive/", "like-sign/negative/"};
   static constexpr std::array<std::string_view, 5> NeutronClass = {"AnAn/", "0n0n/", "Xn0n/", "0nXn/", "XnXn/"};
 
@@ -958,6 +960,7 @@ struct UpcRhoAnalysis {
       if (track.isPVContributor()) {
         nPVTracks++;
       }
+      fillTrackQcHistos<0>(track); // fill QC histograms before cuts
     }
     rQC.fill(HIST("QC/collisions/hNumContribVsPVTracks"), nPVTracks, collision.numContrib());
 
@@ -965,6 +968,7 @@ struct UpcRhoAnalysis {
     if (!collisionPassesCuts(collision, runIndex)) { // apply collision cuts
       return;
     }
+    fillCollisionQcHistos<1>(collision, runIndex); // fill QC histograms after cuts
 
     int neutronClass = -1;
     bool xnxn = false, onon = false, xnon = false, onxn = false;
@@ -1005,7 +1009,7 @@ struct UpcRhoAnalysis {
     cutTracks.reserve(tracks.size());
     int tofHitCounter = 0; // counter for tracks with TOF hits
     for (const auto& track : tracks) {
-      fillTrackQcHistos<0>(track); // fill QC histograms before cuts
+      fillTrackQcHistos<1>(track); // fill QC histograms before cuts
 
       if (!trackPassesCuts(track, runIndex, tofHitCounter)) { // apply track cuts
         continue;
@@ -1094,26 +1098,26 @@ struct UpcRhoAnalysis {
     for (const auto& cutTrack : cutTracks) {
       rQC.fill(HIST("QC/tracks/hSelectionCounter"), 10);
       rQC.fill(HIST("QC/tracks/hSelectionCounterPerRun"), 10, runIndex);
-      fillTrackQcHistos<1>(cutTrack); // fill QC histograms after cuts
+      fillTrackQcHistos<2>(cutTrack); // fill QC histograms after cuts
     }
     rQC.fill(HIST("QC/tracks/hTofHitCheck"), cutTracks[0].hasTOF(), cutTracks[1].hasTOF());
-    fillCollisionQcHistos<1>(collision, runIndex); // fill QC histograms after track selections
+    fillCollisionQcHistos<2>(collision, runIndex); // fill QC histograms after track selections
 
     // fill raw histograms according to total charge
     switch (totalCharge) {
       case 0:
-        fillTrack2dHistos<1, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<2, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         rSystem.fill(HIST("system/all/unlike-sign/hRecoSettingVsM"), mass, collision.flags());
         break;
 
       case 2:
-        fillTrack2dHistos<1, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<2, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         break;
 
       case -2:
-        fillTrack2dHistos<1, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<2, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<0, 0, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         break;
 
@@ -1129,11 +1133,11 @@ struct UpcRhoAnalysis {
     // fill histograms for system passing cuts
     switch (totalCharge) {
       case 0:
-        fillCollisionQcHistos<2>(collision, runIndex);
+        fillCollisionQcHistos<3>(collision, runIndex);
         for (const auto& cutTrack : cutTracks) {
-          fillTrackQcHistos<2>(cutTrack);
+          fillTrackQcHistos<3>(cutTrack);
         }
-        fillTrack2dHistos<2, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<3, 0>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 0>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
@@ -1150,7 +1154,7 @@ struct UpcRhoAnalysis {
         break;
 
       case 2:
-        fillTrack2dHistos<2, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<3, 1>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 1>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
@@ -1167,7 +1171,7 @@ struct UpcRhoAnalysis {
         break;
 
       case -2:
-        fillTrack2dHistos<2, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
+        fillTrack2dHistos<3, 2>(positivePt, negativePt, positiveEta, negativeEta, positivePhi, negativePhi);
         fillSystemHistos<1, 0, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
         if (onon) {
           fillSystemHistos<1, 1, 2>(mass, pT, rapidity, systemPhi, phiRandom, phiCharge);
